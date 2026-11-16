@@ -1,7 +1,7 @@
 """Synthetic-data laboratory for the RL agents (in the spirit of Dou, Goldstein and Ji's simulation
 experiments, Lectures 17-18, and the synthetic-data discussion of Lectures 14 and 16).
 
-Run:  python -m src.rl_lab      ->  results/lab_learnability.csv, results/lab_drift.csv
+Run:  python -m src.rl_lab      ->  results/lab_learnability.csv, lab_drift.csv, lab_leak.csv, lab_sharpe_net.csv
 
 Question: if a bond market had a genuine, known signal, could our agents learn to trade it from
 30 years of monthly data? We simulate markets that look like ours and vary two things:
@@ -200,9 +200,51 @@ def regime_leak(seeds=8, years=75, level=-1.3):
     return pd.DataFrame(rows)
 
 
+def sharpe_net_learnability(grid_sr=(0.2, 0.4, 0.8), grid_years=(25, 75, 250, 750), seeds=16, nets=3):
+    """How much data does the network trained on the Sharpe ratio need? Same simulated markets,
+    training samples and test sample as `learnability` (stable signal, no drift), input z only,
+    mirrored training data, ensemble of `nets` networks, settings identical to the real-data runs."""
+    import torch
+    from .layer2_utility import train_utility_net
+    rows = []
+    zt, ut = simulate(TEST_YEARS, 0.0, 0.0, seed=999)
+    Xte = torch.tensor(zt[:, None], dtype=torch.float32)
+    for sr in grid_sr:
+        b = calibrate_b(sr)
+        y_test = b * zt + ut
+        oracle = net_sharpe(np.clip(zt, -1, 1), y_test)
+        for years in grid_years:
+            for s in range(seeds):
+                z, y = simulate(years, b, 0.0, seed=1000 * s + years)
+                X, yy = z[:, None].astype(np.float32), y.astype(np.float32)
+                X2 = np.stack([X, -X], axis=1).reshape(-1, 1)
+                y2 = np.stack([yy, -yy], axis=1).reshape(-1)
+                out = []
+                for k in range(nets):
+                    net = train_utility_net(X2, y2, seed=10 * s + k)
+                    net.eval()
+                    with torch.no_grad():
+                        out.append(torch.tanh(net(Xte).squeeze(-1)).numpy())
+                pos = np.mean(out, axis=0)
+                pos = np.clip(pos / np.sqrt(np.mean(pos ** 2)), -1, 1)
+                rows.append({"true Sharpe": sr, "training asset-years": years, "seed": s,
+                             "agent": "Network trained on Sharpe ratio",
+                             "test Sharpe": net_sharpe(pos, y_test), "oracle Sharpe": oracle,
+                             "corr with signal": np.corrcoef(pos, zt)[0, 1]})
+    df = pd.DataFrame(rows)
+    df["share of oracle"] = df["test Sharpe"] / df["oracle Sharpe"]
+    return df
+
+
 def main():
     pd.set_option("display.width", 200)
     import sys
+    if "--only-sharpe-net" in sys.argv:
+        sn = sharpe_net_learnability()
+        sn.to_csv(RESULTS / "lab_sharpe_net.csv", index=False)
+        print(sn.groupby(["true Sharpe", "training asset-years"])[["test Sharpe", "oracle Sharpe", "share of oracle",
+                                                                  "corr with signal"]].mean().round(2))
+        return
     if "--only-leak" in sys.argv:
         lk = regime_leak()
         lk.to_csv(RESULTS / "lab_leak.csv", index=False)
@@ -220,6 +262,11 @@ def main():
     lk = regime_leak()
     lk.to_csv(RESULTS / "lab_leak.csv", index=False)
     print(lk.groupby(["agent", "inputs"])[["share long", "test Sharpe", "oracle Sharpe"]].mean().round(2))
+    print("network trained on the Sharpe ratio: data needed")
+    sn = sharpe_net_learnability()
+    sn.to_csv(RESULTS / "lab_sharpe_net.csv", index=False)
+    print(sn.groupby(["true Sharpe", "training asset-years"])[["test Sharpe", "oracle Sharpe", "share of oracle",
+                                                              "corr with signal"]].mean().round(2))
 
 
 if __name__ == "__main__":

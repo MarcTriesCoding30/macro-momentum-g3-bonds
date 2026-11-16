@@ -41,8 +41,9 @@ NODE_PATH=report/node_modules node report/build_deck.js   # rebuilds the present
 | `src/futures_check.py` | Synthetic returns vs independent yields (and futures, if exported) |
 | `src/layer2_utility.py` | Network trained directly on the Sharpe ratio: plain, mirrored, mirrored without yield-curve inputs |
 | `src/power.py` | Statistical power (Lecture 2) and the significance of the look-ahead effect |
-| `src/rl_lab.py` | Simulation laboratory: learnability, drift shift, and the regime-leak test |
+| `src/rl_lab.py` | Simulation laboratory: learnability, drift shift, the regime-leak test, and how much data the Sharpe-trained network needs |
 | `src/stability.py` | Signal-return regression by period; what each trained model's positions load on |
+| `src/sign_restriction.py` | Economic sign restrictions (Campbell-Thompson): regression on the three signals with non-negative weights |
 | `src/figures.py` | Report figures |
 | `report/` | Table/chart export, Word report builder, PowerPoint deck builder |
 
@@ -115,7 +116,14 @@ Germany and the UK use the latest data lagged by the publication delay (industri
   75–85% of the ideal Sharpe even for a weak signal; tabular agents need more data. With a
   training-period drift every agent goes long and loses; mirroring fixes it. Adding an uninformative
   input that sits far from zero defeats mirroring (about 90% long, Sharpe −0.23).
-- **Multiple testing and power.** 61 variants; Bonferroni bar t = 3.15; best test t = 1.91 (3-month
+- **Sign restriction** (`results/ext_sign_restriction*.csv`). A regression on the three signals that may
+  choose the size of each weight but not its sign goes from a test Sharpe of −0.09 to 0.27 (t = 0.97).
+  It does so by setting the weight on macro momentum to zero in all 24 yearly refits, and stays below
+  the signal average (0.38). Specified once, not tuned.
+- **Sharpe-trained network in the lab** (`results/lab_sharpe_net.csv`). With a stable signal and 75
+  asset-years it reaches at least 80% of the ideal in 14 of 16 simulated samples (true Sharpe 0.4) and
+  10 of 16 (0.2); failures occur when the signal did not work in the early-stopping slice.
+- **Multiple testing and power.** 63 variants; Bonferroni bar t = 3.16; best test t = 1.91 (3-month
   macro). A true Sharpe of 0.4 is detected in the 12-year test period only 39% of the time; 80% power
   needs 39 years (`results/ext_power.csv`). The look-ahead effect (+5.4% a year in 2021–24) has t = 1.34.
 

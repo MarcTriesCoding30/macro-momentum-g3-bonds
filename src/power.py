@@ -4,7 +4,7 @@ Run:  python -m src.power     ->  results/ext_power.csv, results/ext_lookahead_t
 
 For an annual Sharpe ratio SR observed over Y years, t ~ SR * sqrt(Y). A one-sided 5% test
 has power  Phi(SR * sqrt(Y) - 1.645)  and needs  Y = ((1.645 + 0.842) / SR)^2  years for 80% power.
-With Bonferroni over 56 variants the critical value is 3.12 instead of 1.645.
+With Bonferroni over the number of variants tested (ext_multiple_testing.csv) the critical value is about 3.16 instead of 1.645.
 """
 import numpy as np
 import pandas as pd

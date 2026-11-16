@@ -194,7 +194,7 @@ def cost_table(f, book):
 def multiple_testing():
     files = ["layer1_signal_strategies.csv", "layer1_forecast_strategies.csv",
              "layer2_strategies.csv", "layer3_rl_performance.csv", "ext_pca_strategies.csv",
-             "ext_complexity_strategies.csv"]
+             "ext_complexity_strategies.csv", "ext_sign_restriction_strategies.csv"]
     tabs = []
     for fn in files:
         p = RESULTS / fn

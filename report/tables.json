@@ -960,7 +960,7 @@
     "17%",
     "1%",
     "155",
-    "398"
+    "400"
    ],
    [
     "0.4",
@@ -1203,8 +1203,8 @@
   ]
  },
  "mt": {
-  "variants_tested": "61",
-  "bonferroni_t_bar_5pct": "3.15",
+  "variants_tested": "63",
+  "bonferroni_t_bar_5pct": "3.16",
   "best_variant": "macro3 | test 2015+",
   "best_t_HAC": "1.91",
   "n_above_bar": "0",

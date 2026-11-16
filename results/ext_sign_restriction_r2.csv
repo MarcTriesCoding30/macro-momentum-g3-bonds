@@ -1,0 +1,7 @@
+model,period,R2_oos_%
+OLS three signals,2000-2014,0.019828252357956266
+OLS three signals,test 2015+,0.02458894342403095
+OLS three signals,2021-24,0.5267440089052999
+"OLS three signals, sign-restricted",2000-2014,0.10361150337980796
+"OLS three signals, sign-restricted",test 2015+,0.8620381840340419
+"OLS three signals, sign-restricted",2021-24,1.590692957297657

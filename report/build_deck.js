@@ -256,10 +256,10 @@ source(s, 'Net Sharpe ratios, 2 bp. All 18 variants: test −0.37 to 0.30; 2021�
 
 // ---------------------------------------------------------------- 11b simulation lab
 s = slide('CONTENT', 'Simulation lab: with a stable signal, the agents learn',
-  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train the same agents. With a stable relationship they work: with the amount of data we have, the deep Q-network captures about 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents are less reliable for weak signals. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
+  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train the same agents. With a stable relationship they work: with the amount of data we have, the deep Q-network captures about 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents are less reliable for weak signals. The network trained on the Sharpe ratio also learns the signal in most simulated samples: 14 of 16 at a true Sharpe of 0.4. When it fails, the signal happened not to work in the last fifth of the sample, which it uses to decide when to stop training. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
 s.addImage({ path: FIG('fig7_rl_lab.png'), x: 0.5, y: 1.2, w: 6.2, h: 2.73, altText: 'Simulation lab: agent Sharpe ratios against training data for true Sharpe 0.2, 0.4 and 0.8', objectName: 'lab figure' });
 stat(s, 6.9, 1.2, 2.6, '75–85%', 'Share of the ideal Sharpe the deep Q-network captures with our amount of data', C.accent2);
-s.addText('A simple regression finds the signal with any amount of data. The tabular agents are erratic for the weak signal. Our real data have about 75 asset-years.', { x: 6.9, y: 2.95, w: 2.6, h: 2.0, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top' });
+s.addText('A simple regression finds the signal with any amount of data. The Sharpe-trained network learns it in 14 of 16 simulated samples (10 of 16 for the weakest signal). The tabular agents are erratic for the weak signal.', { x: 6.9, y: 2.95, w: 2.6, h: 2.0, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top' });
 source(s, 'Simulated z(t) = 0.95 z(t−1) + e(t); y(t+1) = μ + b z(t) + u(t+1). Test on a separate 300-year sample.');
 
 // ---------------------------------------------------------------- 11c regime leak
@@ -287,25 +287,39 @@ s.addTable(rowsST.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i =
 s.addText('In training, the only reliable pattern was the drift. Macro momentum had the wrong sign, so every model learned to bet against it, in the test period too. Caveat: the signal coefficients are not significant, and all models share one sample.', { x: 5.7, y: 3.6, w: 3.8, h: 1.4, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: 'stability takeaway' });
 source(s, 'Regression of standardised out-of-sample positions on the three signals, from 2000.');
 
+// ---------------------------------------------------------------- 11d remedy: sign restriction
+s = slide('CONTENT', 'A remedy: let the data choose the size, not the sign',
+  'If the mistake is an estimated sign, forbid it. This is the Campbell and Thompson idea from return forecasting: a regression on our three signals in which each weight must be zero or positive, the sign economics predicts. We specified it once, before seeing results, and tuned nothing. Without the restriction the regression gives macro momentum a negative weight in every yearly refit and earns minus 0.09 in the test period. With it, the test Sharpe is 0.27 and the out-of-sample R squared is the best of any model. But be honest about how: the restriction sets the weight on macro momentum to zero in all 24 refits, so the model becomes carry plus trend. It still earns less than the signal average, which fixes the weights in advance. None of this is statistically significant: the t is 0.97.');
+stat(s, 0.5, 1.35, 2.85, '0.27', 'Test Sharpe of the sign-restricted regression (−0.09 without the restriction; t = 0.97)', C.accent2);
+stat(s, 3.575, 1.35, 2.85, '24 of 24', 'Yearly refits in which the restriction sets the weight on macro momentum to zero', C.accent3);
+stat(s, 6.65, 1.35, 2.85, '0.38', 'Test Sharpe of the signal average, which fixes all three weights in advance', C.accent4);
+bullets(s, [
+  'A prior on the sign stops the learner betting against the signal, and gives the best out-of-sample R² of any model (0.86%)',
+  'But it works by dropping macro momentum: the model becomes carry plus trend',
+  'With data like these, only a prior on the weight itself keeps the signal in the portfolio',
+], 0.5, 3.2, 9.0, 1.8, 15);
+source(s, 'Non-negative least squares on macro momentum, carry and trend; specified once, refitted every January; net of 2 bp.');
+
 // ---------------------------------------------------------------- 12 robustness
 section('Close');
 s = slide('CONTENT', 'Why nothing is significant: twelve years cannot detect a Sharpe of 0.4',
-  'Power analysis from Lecture 2. A strategy with a true Sharpe of 0.4 would be detected in our 12-year test period only 39 percent of the time, 4 percent after correcting for the 61 variants we tested; 80 percent power needs 39 years. Even the look-ahead effect, 5.4 percent a year in 2021-24, has a t of only 1.34. Costs barely move the simple signals.');
+  'Power analysis from Lecture 2. A strategy with a true Sharpe of 0.4 would be detected in our 12-year test period only 39 percent of the time, 4 percent after correcting for the 63 variants we tested; 80 percent power needs 39 years. Even the look-ahead effect, 5.4 percent a year in 2021-24, has a t of only 1.34. Costs barely move the simple signals.');
 stat(s, 0.5, 1.35, 2.85, '39%', 'Power to detect a true Sharpe of 0.4 in the test period (4% after correction)', C.accent4);
 stat(s, 3.575, 1.35, 2.85, '39 years', 'Needed for 80% power at a Sharpe of 0.4 (about 100 after correction)', C.accent4);
-stat(s, 6.65, 1.35, 2.85, '1.91', 'Best test-period t across 61 variants (Bonferroni bar 3.15)', C.accent3);
+stat(s, 6.65, 1.35, 2.85, '1.91', 'Best test-period t across 63 variants (Bonferroni bar 3.16)', C.accent3);
 const rowsC = [['Test Sharpe at cost', '0 bp', '2 bp', '10 bp'], ['Macro momentum (12m)', '0.27', '0.26', '0.22'], ['Macro + carry + trend', '0.38', '0.38', '0.35'], ['RL (validation-selected)', '0.18', '0.17', '0.11']];
 s.addTable(rowsC.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, fill: { color: i === 0 ? HEX.mist : HEX.white }, color: HEX.ink, align: j === 0 ? 'left' : 'center', fontSize: 13 } }))),
   { x: 0.5, y: 3.2, w: 9.0, colW: [3.6, 1.8, 1.8, 1.8], rowH: 0.42, border: { type: 'solid', pt: 0.5, color: HEX.grid }, objectName: 'cost table' });
 
 // ---------------------------------------------------------------- 13 conclusion
-s = slide('TITLE_DARK', null, 'Conclusion. Measured in real time, macro momentum is a weak signal; revised data make it look excellent, so data quality is the first-order issue. Deep learning and RL did not beat a simple average, and we can say why: they learned what their training data contained, a thirty-year rise in bond prices and a macro signal with the wrong sign. Mirroring removes the first problem unless an input reveals the regime; only more data or a prior removes the second. The agents themselves work when the relationship is stable. Next: more countries traded against each other, a design with no common drift to learn.');
+s = slide('TITLE_DARK', null, 'Conclusion. Measured in real time, macro momentum is a weak signal; revised data make it look excellent, so data quality is the first-order issue. Deep learning and RL did not beat a simple average, and we can say why: they learned what their training data contained, a thirty-year rise in bond prices and a macro signal with the wrong sign. Mirroring removes the first problem unless an input reveals the regime; only more data or a prior removes the second: forbidding the regression to pick the sign turns a loss into a gain, but only by dropping macro momentum. The agents themselves work when the relationship is stable. Next: more countries traded against each other, a design with no common drift to learn.');
 s.addText('Data before models', { placeholder: 'title' });
 s.addText([
-  { text: 'Real-time macro momentum is weak; revised data would have made it look excellent', options: { bullet: true, breakLine: true } },
-  { text: 'The models learned the regime, not the signal: “bonds go up”, and “fade macro momentum”', options: { bullet: true, breakLine: true } },
+  { text: 'Real-time macro momentum is weak; revised data make it look excellent', options: { bullet: true, breakLine: true } },
+  { text: 'The models learned the regime, not the signal', options: { bullet: true, breakLine: true } },
   { text: 'Mirroring removes the drift bias, unless an input reveals the regime', options: { bullet: true, breakLine: true } },
-  { text: 'The agents work on stable simulated signals: the limit is the data, not the algorithm', options: { bullet: true } },
+  { text: 'A prior on the sign repairs the learner, but only by dropping macro momentum', options: { bullet: true, breakLine: true } },
+  { text: 'The agents learn stable simulated signals: the limit is the data', options: { bullet: true } },
 ], { placeholder: 'body', fontSize: 16 });
 
 // ---------------------------------------------------------------- backup slides for Q&A
