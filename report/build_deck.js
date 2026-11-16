@@ -70,6 +70,53 @@ let s = slide('TITLE_DARK', null, 'We test whether real-time macro momentum pred
 s.addText('Macro Momentum in G3 Bond Futures', { placeholder: 'title' });
 s.addText('Real-time signals, deep learning and cost-aware reinforcement learning\nFNCE 237/537 · Prof. Winston Dou · Fall 2026', { placeholder: 'body' });
 
+// ---------------------------------------------------------------- 1a the question
+s = slide('CONTENT', 'The question: does the direction of the economy predict bond returns?',
+  'Start with the economics. When growth and inflation have been rising, central banks tend to tighten and investors demand more compensation for inflation risk, so yields rise and bond prices fall. Macro momentum turns this into a trading signal: short bonds when growth and inflation trend up, long when they trend down. We test it on 10-year government bonds of the US, Germany and the UK. Brooks at AQR finds the signal pays, but economic data are revised for years after first release, so we ask whether it still works with data as investors actually saw them. After 2021 this became a live question: inflation drove the largest bond drawdown in modern history.');
+const chain = [['Growth and inflation trending up', HEX.mist, C.text2], ['Central banks tighten, inflation risk rises', HEX.mist, C.text2],
+  ['Bond yields rise', HEX.mist, C.text2], ['Bond prices fall: go short bonds', HEX.amber, C.background1]];
+chain.forEach(([t, fill, col], i) => {
+  const x = 0.5 + i * 2.33;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.3, w: 1.95, h: 1.05, fill: { color: fill }, line: { color: fill }, rectRadius: 0.08, objectName: `chain step ${i + 1}` });
+  s.addText(t, { x: x + 0.1, y: 1.3, w: 1.75, h: 1.05, align: 'center', valign: 'middle', fontSize: 13, bold: true, color: col, isTextBox: true, margin: 0, objectName: `chain text ${i + 1}` });
+  if (i < 3) s.addText('→', { x: x + 1.95, y: 1.3, w: 0.38, h: 1.05, align: 'center', valign: 'middle', fontSize: 22, bold: true, color: HEX.slate, isTextBox: true, margin: 0, objectName: `chain arrow ${i + 1}` });
+});
+s.addText('…and the reverse: falling growth and inflation → go long bonds', { x: 0.5, y: 2.45, w: 9.0, h: 0.3, fontSize: 12, italic: true, color: HEX.slate, isTextBox: true, margin: 0, objectName: 'chain reverse' });
+const qcards = [['What we trade', '10-year government bonds of the US (Treasuries), Germany (Bunds) and the UK (Gilts), monthly 1990–2026, each scaled to 10% annual risk'],
+  ['What is known', 'Macro momentum pays across asset classes (Brooks, AQR), and carry and trend work in bonds'],
+  ['Our twist', 'Economic data are revised for years. We rebuild the signal from data as first published, then add deep learning and RL']];
+qcards.forEach(([h, t], i) => {
+  const x = 0.5 + i * 3.05;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 3.05, w: 2.9, h: 1.85, fill: { color: HEX.mist }, line: { color: HEX.mist }, rectRadius: 0.08, objectName: `question card ${i}` });
+  s.addText(h, { x: x + 0.15, y: 3.15, w: 2.6, h: 0.35, fontSize: 15, bold: true, color: i === 2 ? C.accent1 : C.text2, isTextBox: true, margin: 0, objectName: `question card title ${i}` });
+  s.addText(t, { x: x + 0.15, y: 3.55, w: 2.6, h: 1.3, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: `question card text ${i}` });
+});
+
+// ---------------------------------------------------------------- 1b signals and questions
+s = slide('CONTENT', 'Three signals, three questions',
+  'The three signals we combine. Macro momentum: the 12-month change in growth, measured by industrial production, and in inflation, measured by CPI, with the sign flipped because rising growth and inflation are bad for bonds. Carry: what the bond earns if the yield curve does not move. Trend: the bond’s own return over the past year. Then three questions, one per layer of increasingly complex models. We judge everything by the Sharpe ratio after trading costs.');
+s.addText('The signals', { x: 0.5, y: 1.25, w: 4.3, h: 0.35, fontSize: 15, bold: true, color: C.text2, isTextBox: true, margin: 0 });
+const sigs = [['Macro momentum', 'Past-year change in growth (industrial production) and inflation (CPI). Rising → short bonds'],
+  ['Carry', 'What the bond earns if the yield curve stays where it is'],
+  ['Trend', 'The bond’s own return over the past 12 months']];
+sigs.forEach(([h, t], i) => {
+  const y = 1.7 + i * 1.08;
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.5, y, w: 0.08, h: 0.88, fill: { color: [HEX.amber, HEX.steel, HEX.teal][i] }, line: { color: [HEX.amber, HEX.steel, HEX.teal][i] }, objectName: `signal marker ${i}` });
+  s.addText(h, { x: 0.75, y, w: 4.0, h: 0.32, fontSize: 14, bold: true, color: C.text2, isTextBox: true, margin: 0, objectName: `signal name ${i}` });
+  s.addText(t, { x: 0.75, y: y + 0.34, w: 4.0, h: 0.56, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: `signal text ${i}` });
+});
+s.addText('The questions', { x: 5.2, y: 1.25, w: 4.3, h: 0.35, fontSize: 15, bold: true, color: C.text2, isTextBox: true, margin: 0 });
+const qs = [['1', 'Does macro momentum, measured in real time, predict bond returns and add to carry and trend?', C.accent4],
+  ['2', 'Can deep learning find more in the same data than hand-built signals?', C.accent1],
+  ['3', 'Can a reinforcement-learning agent trade it better after costs?', C.accent2]];
+qs.forEach(([n, t, col], i) => {
+  const y = 1.7 + i * 1.08;
+  s.addShape(pres.shapes.OVAL, { x: 5.2, y: y + 0.1, w: 0.55, h: 0.55, fill: { color: col }, line: { color: col }, objectName: `question badge ${n}` });
+  s.addText(n, { x: 5.2, y: y + 0.1, w: 0.55, h: 0.55, align: 'center', valign: 'middle', fontFace: 'Cambria', fontSize: 18, bold: true, color: C.background1, isTextBox: true, margin: 0, objectName: `question number ${n}` });
+  s.addText(t, { x: 5.95, y, w: 3.55, h: 0.9, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'middle', objectName: `question text ${n}` });
+});
+source(s, 'Sharpe ratio = annual return ÷ annual volatility; 0.3–0.5 is respectable for a single bond signal. Real-time = data as published on the day.');
+
 // ---------------------------------------------------------------- 2 answer first
 s = slide('CONTENT', 'The answer up front: data mattered more than models',
   'Three headline numbers. One: measured with revised data, macro momentum earned 0.74 Sharpe in 2021-24; measured as investors actually saw it, 0.17. Two: the neural network had the best forecast accuracy but a test Sharpe of only 0.05. Three: a simple average of macro, carry and trend earned 0.38 in the test period, and no model or RL agent beat it reliably after costs.');
