@@ -616,8 +616,8 @@
    "Carry",
    "Trend",
    "Macro momentum",
-   "Macro+carry+trend",
-   "MLP"
+   "Signal average",
+   "Neural network"
   ],
   "low": [
    0.44,

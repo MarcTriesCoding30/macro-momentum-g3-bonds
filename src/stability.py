@@ -5,14 +5,15 @@ Run:  python -m src.stability   ->  results/ext_stability.csv, results/ext_posit
 (1) Pooled regression of next-month vol-scaled returns on the three signals, by period
     (standard errors clustered by month). A learner trained on 1993-2014 fits those coefficients.
 (2) What the trained models actually do: regression of each model's out-of-sample position on the
-    three signals. The signal average has loadings (1/3, 1/3, 1/3) by construction.
+    three signals (all out-of-sample months, and the test period alone), plus each model's beta
+    to an always-long portfolio in 2000-2014. The signal average has loadings (1/3, 1/3, 1/3).
 """
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
 from .config import RESULTS, TEST_START, REGIME_START, REGIME_END
-from .evaluation import load_features
+from .evaluation import load_features, strategy_returns, portfolio
 
 X = ["macro", "z_carry", "z_trend"]
 
@@ -43,14 +44,22 @@ def position_loadings(f):
     m2 = f[["date", "country"]].merge(l2, on=["date", "country"], how="left")
     for k in ["MLP signals", "MLP trained on Sharpe ratio + mirror, no curve inputs"]:
         pos[k] = m2[k].values
+    def fit(g):
+        z = (g["p"] - g["p"].mean()) / g["p"].std()
+        return sm.OLS(z, sm.add_constant(g[X])).fit()
+
+    long_only = portfolio(strategy_returns(f, pd.Series(1.0, index=f.index)))["net"]
     rows = []
     for k, p in pos.items():
         g = f.assign(p=p).dropna(subset=X + ["p"])
         g = g[g["date"] >= "2000-01-31"]
-        z = (g["p"] - g["p"].mean()) / g["p"].std()
-        r = sm.OLS(z, sm.add_constant(g[X])).fit()
-        rows.append({"model": k, "macro": r.params["macro"], "carry": r.params["z_carry"],
-                     "trend": r.params["z_trend"], "R2": r.rsquared})
+        r, rt = fit(g), fit(g[g["date"] >= TEST_START])
+        # beta of the model's portfolio return to an always-long portfolio in 2000-2014
+        d = pd.concat([portfolio(strategy_returns(f, pd.Series(p, index=f.index)))["net"], long_only], axis=1).dropna()
+        d = d[(d.index >= "2000-01-31") & (d.index < TEST_START)]
+        rows.append({"model": k, "macro": r.params["macro"], "macro_test_2015+": rt.params["macro"],
+                     "carry": r.params["z_carry"], "trend": r.params["z_trend"], "R2": r.rsquared,
+                     "beta_to_long_only_2000_14": np.polyfit(d.iloc[:, 1], d.iloc[:, 0], 1)[0]})
     return pd.DataFrame(rows)
 
 

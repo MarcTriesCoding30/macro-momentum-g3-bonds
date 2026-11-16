@@ -114,7 +114,7 @@ def learnability(grid_sr=(0.2, 0.4, 0.8), grid_years=(25, 75, 250, 750), seeds=4
             for s in range(seeds):
                 z, y = simulate(years, b, 0.0, seed=1000 * s + years)
                 train = to_frame(z, y, n_paths=max(1, years // 25))
-                use_dqn = years in dqn_years and s < 2
+                use_dqn = years in dqn_years
                 for name, pol in agents(train, mirror=True, with_dqn=use_dqn, seed=s).items():
                     rows.append({"true Sharpe": sr, "training asset-years": years, "seed": s, "agent": name,
                                  "test Sharpe": net_sharpe(run_policy(pol, zt), y_test), "oracle Sharpe": oracle})
@@ -124,7 +124,7 @@ def learnability(grid_sr=(0.2, 0.4, 0.8), grid_years=(25, 75, 250, 750), seeds=4
     return df
 
 
-def drift_shift(seeds=4, years=75):
+def drift_shift(seeds=8, years=75):
     b = calibrate_b(0.4)
     zt, ut = simulate(TEST_YEARS, 0.0, 0.0, seed=777)
     y_test = -0.10 + b * zt + ut
@@ -134,7 +134,7 @@ def drift_shift(seeds=4, years=75):
         z, y = simulate(years, b, 0.18, seed=50 + s)
         train = to_frame(z, y, n_paths=3)
         for mirror in [False, True]:
-            for name, pol in agents(train, mirror=mirror, with_dqn=(s < 2), seed=s).items():
+            for name, pol in agents(train, mirror=mirror, with_dqn=True, seed=s).items():
                 pos = run_policy(pol, zt)
                 rows.append({"agent": name, "mirror augmentation": mirror, "seed": s,
                              "average position": pos.mean(), "test Sharpe": net_sharpe(pos, y_test),

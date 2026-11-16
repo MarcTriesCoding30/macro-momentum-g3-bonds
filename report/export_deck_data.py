@@ -43,6 +43,7 @@ rg = pd.read_csv(ROOT / "results" / "ext_regimes.csv")
 keep = ["Always long", "Carry", "Trend", "Macro momentum", "Macro+carry+trend", "MLP"]
 r = rg[(rg["regime_type"] == "infl_regime") & rg["strategy"].isin(keep)]
 piv = r.pivot(index="strategy", columns="regime", values="sharpe").reindex(keep)
+SHORT.update({"MLP": "Neural network", "Macro+carry+trend": "Signal average"})
 out["regime"] = {"labels": [SHORT.get(k, k) for k in keep],
                  "low": [round(v, 2) for v in piv["inflation <= 3%"]],
                  "high": [round(v, 2) for v in piv["inflation > 3%"]]}

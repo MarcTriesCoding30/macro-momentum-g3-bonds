@@ -1024,29 +1024,29 @@
   "rows": [
    [
     "Tabular Q-learning",
-    "0.91",
-    "-0.19",
+    "0.87",
     "-0.16",
-    "0.24"
+    "-0.27",
+    "0.26"
    ],
    [
     "Planner (value iteration)",
     "0.91",
     "-0.19",
-    "0.08",
-    "0.19"
+    "0.07",
+    "0.18"
    ],
    [
     "Deep Q-network",
-    "0.89",
-    "-0.19",
-    "-0.12",
-    "0.27"
+    "0.86",
+    "-0.17",
+    "0.03",
+    "0.24"
    ],
    [
     "Linear forecast rule (OLS)",
-    "0.89",
-    "-0.17",
+    "0.85",
+    "-0.15",
     "0.05",
     "0.27"
    ]
@@ -1132,6 +1132,7 @@
   "header": [
    "Model",
    "Macro momentum",
+   "Macro momentum, test period only",
    "Carry",
    "Trend"
   ],
@@ -1140,53 +1141,62 @@
     "Signal average (by construction)",
     "0.33",
     "0.33",
+    "0.33",
     "0.33"
    ],
    [
     "Tabular Q-learning",
     "-0.24",
+    "-0.20",
     "0.32",
     "-0.01"
    ],
    [
     "Tabular Q-learning + mirror",
     "-0.26",
+    "-0.20",
     "0.28",
     "0.14"
    ],
    [
     "Planner",
     "-0.27",
+    "-0.26",
     "0.26",
     "0.08"
    ],
    [
     "Planner + mirror",
     "-0.29",
+    "-0.22",
     "0.43",
     "0.16"
    ],
    [
     "Deep Q-network",
     "-0.44",
+    "-0.22",
     "0.27",
     "-0.15"
    ],
    [
     "Deep Q-network + mirror",
     "-0.33",
+    "-0.34",
     "0.17",
     "-0.05"
    ],
    [
     "Feedforward network (forecast)",
     "-0.36",
+    "-0.52",
     "0.37",
     "0.24"
    ],
    [
     "Network trained on Sharpe ratio + mirror, no curve inputs",
     "-0.68",
+    "-0.60",
     "0.23",
     "0.15"
    ]

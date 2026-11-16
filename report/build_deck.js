@@ -124,9 +124,9 @@ stat(s, 0.5, 1.35, 2.85, '0.74 → 0.17', 'Macro momentum Sharpe 2021–24: revi
 stat(s, 3.575, 1.35, 2.85, '8 of 8', 'Trained models that bet against macro momentum, just before it started to work', C.accent4);
 stat(s, 6.65, 1.35, 2.85, '0.38', 'Test Sharpe of the simple macro + carry + trend average: the best after costs', C.accent2);
 bullets(s, [
-  'In the training data the only reliable pattern was “bonds go up” (t = 2.8); every model learned it',
+  'In the training data the only reliable pattern was “bonds go up” (t = 2.8), and unconstrained models learned exactly that',
   'Mirrored training removes that bias, unless an input such as the yield level reveals the regime',
-  'In simulated markets with a stable signal the same agents capture 75–85% of the ideal: the data, not the algorithms, are the limit',
+  'In simulated markets with a stable signal the deep Q-network captures about 75–85% of the ideal: the data, not the algorithm, are the limit',
 ], 0.5, 3.2, 9.0, 1.8, 15);
 
 // ---------------------------------------------------------------- 3 design
@@ -135,7 +135,7 @@ s = slide('CONTENT', 'Three layers on one panel: 3 countries × 442 months',
   'Data are all free: ALFRED vintages for the US, Eurostat, Bundesbank and ONS for Germany and the UK, central-bank zero curves for returns. We build synthetic 10-year excess returns, carry and trend. Then three layers of increasing complexity, all evaluated the same way.');
 const layers = [
   ['1', 'Linear', 'Signals, spanning tests, OLS and Ridge forecasts, Lecture 5 turnover rule', C.accent4],
-  ['2', 'Deep learning', 'Feedforward net, LSTM on raw real-time sequences, complexity sweep', C.accent1],
+  ['2', 'Deep learning', 'Feedforward net, LSTM on raw real-time sequences, a network trained directly on the Sharpe ratio', C.accent1],
   ['3', 'Reinforcement learning', 'Tabular Q-learning, value-iteration planner, deep Q-network', C.accent2],
 ];
 layers.forEach(([n, t, d, col], i) => {
@@ -218,16 +218,16 @@ source(s, 'Lecture 2: a backtest becomes fiction when it uses information unavai
 // ---------------------------------------------------------------- 8 deep learning
 section('Layer 2');
 s = slide('CONTENT', 'Deep learning improved accuracy, not portfolios',
-  'The feedforward network has the best out-of-sample R squared, 0.39 percent in the test period, but its test Sharpe is only 0.05. Lecture 13 warns that a better forecast need not make more money, so we also trained the network directly on the Sharpe ratio. It simply went long: 98 percent of months, great until 2014, losses after. Mirrored training barely helped, it was still long 90 percent of the time, because the yield-level input tells the network it is in the bull market. Without the yield-curve inputs the long bias disappears, and so does the performance.');
+  'The feedforward network has the best out-of-sample R squared, 0.39 percent in the test period, but its test Sharpe is only 0.05. Lecture 13 warns that a better forecast need not make more money, so we also trained the network directly on the Sharpe ratio. It simply went long, in 99 percent of test-period months: great until 2014, losses after. Mirrored training barely helped, it was still long 89 percent of the time, because the yield-level input tells the network it is in the bull market. Without the yield-curve inputs the long bias disappears, and so does the performance.');
 const rowsDL = [['Model', 'R² test, %', 'Sharpe 2000–14', 'Sharpe test', 'Months long'],
   ['Feedforward network', '0.39', '0.18', '0.05', '–'], ['LSTM on raw sequences', '−0.01', '−0.16', '−0.08', '–'],
-  ['Network trained on Sharpe', '–', '0.75', '−0.12', '98%'], ['… + mirrored training', '–', '0.66', '−0.15', '≈ 90%'],
+  ['Network trained on Sharpe', '–', '0.75', '−0.12', '99%'], ['… + mirrored training', '–', '0.66', '−0.15', '89%'],
   ['… + mirror, no yield-curve inputs', '–', '0.30', '−0.35', '51%']];
 s.addTable(rowsDL.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, fill: { color: i === 0 ? HEX.mist : HEX.white }, color: HEX.ink, align: j === 0 ? 'left' : 'center', fontSize: 13 } }))),
   { x: 0.5, y: 1.35, w: 6.0, colW: [2.5, 0.8, 0.95, 0.85, 0.9], rowH: 0.42, border: { type: 'solid', pt: 0.5, color: HEX.grid }, objectName: 'deep learning table' });
-stat(s, 6.8, 1.35, 2.7, '98%', 'Share of months the Sharpe-trained network is long: it learned “bonds go up”', C.accent3);
+stat(s, 6.8, 1.35, 2.7, '99%', 'Share of test-period months the Sharpe-trained network is long: it learned “bonds go up”', C.accent3);
 bullets(s, ['Even the forecasting network: trading the level of its forecast earns 0.66 before 2015, −0.08 after', 'Test Sharpe of the simple signal average: 0.38'], 6.8, 3.1, 2.7, 1.9, 13);
-source(s, 'R² against the historical mean; “months long” in the test period. Net of 2 bp.');
+source(s, 'R² against the historical mean; “months long” = share of test-period months with a long position. Net of 2 bp.');
 
 // ---------------------------------------------------------------- 10 RL diagnosis
 section('Layer 3');
@@ -255,19 +255,19 @@ s.addChart(pres.charts.BAR, [
 source(s, 'Net Sharpe ratios, 2 bp. All 18 variants: test −0.37 to 0.30; 2021–24 −0.62 to 0.85.');
 
 // ---------------------------------------------------------------- 11b simulation lab
-s = slide('CONTENT', 'Simulation lab: the agents can learn; the data cannot teach',
-  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train the same agents. With a stable relationship they work: the deep Q-network captures 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents need more data. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
+s = slide('CONTENT', 'Simulation lab: with a stable signal, the agents learn',
+  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train the same agents. With a stable relationship they work: with the amount of data we have, the deep Q-network captures about 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents are less reliable for weak signals. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
 s.addImage({ path: FIG('fig7_rl_lab.png'), x: 0.5, y: 1.2, w: 6.2, h: 2.73, altText: 'Simulation lab: agent Sharpe ratios against training data for true Sharpe 0.2, 0.4 and 0.8', objectName: 'lab figure' });
-stat(s, 6.9, 1.2, 2.6, '75–85%', 'Share of the ideal Sharpe ratio the deep Q-network captures, even for a weak signal', C.accent2);
-s.addText('A simple regression finds the signal with any amount of data. The tabular agents are erratic below 250 asset-years; our real data have about 75.', { x: 6.9, y: 2.95, w: 2.6, h: 2.0, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top' });
+stat(s, 6.9, 1.2, 2.6, '75–85%', 'Share of the ideal Sharpe the deep Q-network captures with our amount of data', C.accent2);
+s.addText('A simple regression finds the signal with any amount of data. The tabular agents are erratic for the weak signal. Our real data have about 75 asset-years.', { x: 6.9, y: 2.95, w: 2.6, h: 2.0, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top' });
 source(s, 'Simulated z(t) = 0.95 z(t−1) + e(t); y(t+1) = μ + b z(t) + u(t+1). Test on a separate 300-year sample.');
 
 // ---------------------------------------------------------------- 11c regime leak
 s = slide('CONTENT', 'Mirroring fails when an input reveals the regime',
-  'Our own contribution. Mirroring adds a sign-flipped copy of history so the drift cannot be learned. In the lab it works: with a drift in training, every agent goes long and loses; with mirroring every agent earns close to the ideal. But add one input that carries no information and simply sits far below zero, as the yield level did for thirty years, and mirroring fails: the agent can tell the real history from the flipped one, and goes long 90 percent of the time. That is exactly what our Sharpe-trained network did on real data.');
-stat(s, 0.5, 1.35, 2.85, '0.24', 'Lab: Q-learning Sharpe with mirroring when training has a drift (−0.19 without; ideal 0.27)', C.accent2);
+  'Our own contribution. Mirroring adds a sign-flipped copy of history so the drift cannot be learned. In the lab it works: with a drift in training, every agent goes long and loses; with mirroring every agent recovers most of the ideal. But add one input that carries no information and simply sits far below zero, as the yield level did for thirty years, and mirroring fails: the agent can tell the real history from the flipped one, and goes long 90 percent of the time. That is exactly what our Sharpe-trained network did on real data.');
+stat(s, 0.5, 1.35, 2.85, '0.26', 'Lab: Q-learning Sharpe with mirroring when training has a drift (−0.16 without; ideal 0.27)', C.accent2);
 stat(s, 3.575, 1.35, 2.85, '89%', 'Lab: months long for a mirrored deep Q-network once a regime-revealing input is added (46% without)', C.accent3);
-stat(s, 6.65, 1.35, 2.85, '≈ 90%', 'Real data: months long for the mirrored Sharpe-trained network (51% without yield-curve inputs)', C.accent3);
+stat(s, 6.65, 1.35, 2.85, '89%', 'Real data: test months long, mirrored Sharpe-trained network (51% without curve inputs)', C.accent3);
 bullets(s, [
   'Mirroring is a prior (“do not bet on the past drift”), not extra model capacity',
   'It only works if no input lets the model recognise which history it is in',
@@ -284,7 +284,7 @@ s.addChart(pres.charts.BAR, [{ name: 'Weight on macro momentum', labels: D.loadi
 const rowsST = [['Coefficient (t)', '1993–2014', '2015+'], ['Average return', '0.16 (2.8)', '−0.02 (−0.2)'], ['Macro momentum', '−0.05 (−1.0)', '0.10 (1.1)'], ['Carry', '0.05 (1.0)', '0.08 (1.0)'], ['Trend', '0.02 (0.3)', '0.01 (0.1)']];
 s.addTable(rowsST.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, fill: { color: i === 0 ? HEX.mist : HEX.white }, color: HEX.ink, align: j === 0 ? 'left' : 'center', fontSize: 12 } }))),
   { x: 5.7, y: 1.35, w: 3.8, colW: [1.5, 1.15, 1.15], rowH: 0.38, border: { type: 'solid', pt: 0.5, color: HEX.grid }, objectName: 'stability table' });
-s.addText('In training, the only reliable pattern was the drift. Macro momentum had the wrong sign, so every model learned to fade it.', { x: 5.7, y: 3.6, w: 3.8, h: 1.4, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: 'stability takeaway' });
+s.addText('In training, the only reliable pattern was the drift. Macro momentum had the wrong sign, so every model learned to bet against it, in the test period too. Caveat: the signal coefficients are not significant, and all models share one sample.', { x: 5.7, y: 3.6, w: 3.8, h: 1.4, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: 'stability takeaway' });
 source(s, 'Regression of standardised out-of-sample positions on the three signals, from 2000.');
 
 // ---------------------------------------------------------------- 12 robustness

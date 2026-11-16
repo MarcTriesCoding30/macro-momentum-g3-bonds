@@ -238,9 +238,9 @@ NM = {"Q v1: 18 states": "Tabular Q-learning", "Q: 18 states + mirror": "Tabular
       "DQN: no mirror": "Deep Q-network", "DQN: continuous signals + mirror": "Deep Q-network + mirror",
       "MLP signals": "Feedforward network (forecast)",
       "MLP trained on Sharpe ratio + mirror, no curve inputs": "Network trained on Sharpe ratio + mirror, no curve inputs"}
-rows = [["Signal average (by construction)", "0.33", "0.33", "0.33"]]
-rows += [[NM[r["model"]], f2(r["macro"]), f2(r["carry"]), f2(r["trend"])] for _, r in pl.iterrows() if r["model"] in NM]
-tables["loadings"] = {"header": ["Model", "Macro momentum", "Carry", "Trend"], "rows": rows}
+rows = [["Signal average (by construction)", "0.33", "0.33", "0.33", "0.33"]]
+rows += [[NM[r["model"]], f2(r["macro"]), f2(r["macro_test_2015+"]), f2(r["carry"]), f2(r["trend"])] for _, r in pl.iterrows() if r["model"] in NM]
+tables["loadings"] = {"header": ["Model", "Macro momentum", "Macro momentum, test period only", "Carry", "Trend"], "rows": rows}
 
 mt = pd.read_csv(R / "ext_multiple_testing.csv").iloc[0]
 tables["mt"] = {k: (str(v) if not isinstance(v, float) else f2(v)) for k, v in mt.items()}
