@@ -638,15 +638,12 @@
  },
  "rl": {
   "labels": [
-   "Tabular Q v1",
-   "Tabular Q + mirror",
-   "Planner v1 (selected)",
+   "Tabular Q-learning",
+   "Tabular Q-learning + mirror",
+   "Planner (selected)",
    "Planner + mirror",
-   "DQN",
-   "DQN + mirror",
-   "DQN ensemble, 10bp",
-   "Q on simulator data",
-   "DQN on simulator data",
+   "Deep Q-network",
+   "Deep Q-network + mirror",
    "Signal average"
   ],
   "test": [
@@ -654,11 +651,8 @@
    -0.03,
    0.17,
    0.15,
-   -0.22,
-   -0.02,
-   0.23,
-   -0.06,
-   -0.08,
+   -0.23,
+   -0.31,
    0.38
   ],
   "r2124": [
@@ -666,12 +660,33 @@
    -0.09,
    -0.21,
    0.16,
+   -0.34,
    -0.18,
-   -0.49,
-   0.2,
-   -0.36,
-   0.21,
    0.76
+  ]
+ },
+ "loadings": {
+  "labels": [
+   "Signal average",
+   "Tabular Q-learning",
+   "Tabular Q-learning + mirror",
+   "Planner",
+   "Planner + mirror",
+   "Deep Q-network",
+   "Deep Q-network + mirror",
+   "Forecasting network",
+   "Sharpe-trained network"
+  ],
+  "macro": [
+   0.33,
+   -0.24,
+   -0.26,
+   -0.27,
+   -0.29,
+   -0.44,
+   -0.33,
+   -0.36,
+   -0.68
   ]
  }
 }

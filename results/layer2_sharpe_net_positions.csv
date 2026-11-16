@@ -1,0 +1,10 @@
+model,period,share_long,net_long_bias
+MLP trained on Sharpe ratio,2000-2014,0.9791666666666666,0.9951509556390237
+MLP trained on Sharpe ratio,test 2015+,0.9882629107981221,0.9987292337277461
+MLP trained on Sharpe ratio,2021-24,0.9722222222222222,0.9959615688591357
+MLP trained on Sharpe ratio + mirror,2000-2014,0.9212962962962963,0.9364446899516183
+MLP trained on Sharpe ratio + mirror,test 2015+,0.892018779342723,0.8632405516743727
+MLP trained on Sharpe ratio + mirror,2021-24,0.8680555555555556,0.9318190189475832
+"MLP trained on Sharpe ratio + mirror, no curve inputs",2000-2014,0.6828703703703703,0.43050079483323367
+"MLP trained on Sharpe ratio + mirror, no curve inputs",test 2015+,0.5117370892018779,0.02256939190698465
+"MLP trained on Sharpe ratio + mirror, no curve inputs",2021-24,0.4930555555555556,-0.07312082292796973

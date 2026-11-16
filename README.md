@@ -1,8 +1,9 @@
-# Macro Momentum in G3 Bond Futures
+# Data Before Models: real-time macro momentum in G3 government bonds
 
-FNCE 237/537 research project. Does real-time growth and inflation momentum predict next-month
-10-year government bond excess returns in the US, Germany and the UK? Does it add value to carry
-and trend? And do deep learning and reinforcement learning turn it into more value after costs?
+FNCE 237/537 research project. Two questions. Does growth and inflation momentum predict 10-year
+government bond returns in the US, Germany and the UK when it is built only from the data investors
+actually saw? And when deep learning and reinforcement learning are asked to trade it together with
+carry and trend, what do they actually learn?
 
 | Deliverable | File |
 | --- | --- |
@@ -38,9 +39,10 @@ NODE_PATH=report/node_modules node report/build_deck.js   # rebuilds the present
 | `src/layer3_rl.py` | Tabular Q-learning, value-iteration planner, DQN; diagnosis and fixes |
 | `src/extensions.py` | PCA in Ridge, complexity sweep, regimes, costs, multiple testing, DE/UK vintage checks |
 | `src/futures_check.py` | Synthetic returns vs independent yields (and futures, if exported) |
-| `src/layer2_utility.py` | Network trained directly on the Sharpe ratio (decision-focused), with/without mirror |
+| `src/layer2_utility.py` | Network trained directly on the Sharpe ratio: plain, mirrored, mirrored without yield-curve inputs |
 | `src/power.py` | Statistical power (Lecture 2) and the significance of the look-ahead effect |
-| `src/rl_lab.py` | Synthetic-data laboratory: can the RL agents learn a known signal? Drift-shift test |
+| `src/rl_lab.py` | Simulation laboratory: learnability, drift shift, and the regime-leak test |
+| `src/stability.py` | Signal-return regression by period; what each trained model's positions load on |
 | `src/figures.py` | Report figures |
 | `report/` | Table/chart export, Word report builder, PowerPoint deck builder |
 
@@ -98,18 +100,24 @@ Germany and the UK use the latest data lagged by the publication delay (industri
   yields at 0.98–0.99 (`results/ext_futures_check.csv`). Germany has only monthly-average yields.
   Futures comparison: drop a Bloomberg export at `data/external/futures_monthly.csv`
   (see `src/futures_check.py`).
-- **RL.** Tabular agents learn the bond drift (beta 0.44–0.64 to long-only). Mirror augmentation
-  removes it, but across 16 variants no agent reliably beats the signal average.
-  `results/layer3_selection_diagnostic.csv` shows that bull-market validation favours drift riders.
-- **Multiple testing and power.** 60 variants; Bonferroni bar t = 3.14; best test t = 1.91 (3-month
+- **RL.** The first versions of all three agents learn the bond drift (average position +0.29 to
+  +0.45). Mirror augmentation brings it to about zero and improves all three in 2021–24, but across
+  18 variants no agent reliably beats the signal average (`results/layer3_rl_summary.csv`).
+- **What the models learned.** In 1993–2014 the only reliable pattern is the drift (intercept t = 2.8);
+  macro momentum has a negative coefficient in training and a positive one after 2015
+  (`results/ext_stability.csv`). All eight trained models load negatively on macro momentum
+  (−0.24 to −0.68; `results/ext_position_loadings.csv`). The signal average estimates nothing.
+- **Sharpe-trained network.** Outputs positions and is traded as such. Long 98% of months: 0.75 in
+  2000–14, −0.12 after 2015. Mirroring barely helps (still about 90% long) because the yield-level
+  input reveals the regime; without the yield-curve inputs the bias disappears (51% long) and so
+  does the performance (−0.35).
+- **Simulation lab** (`results/lab_*.csv`). With a stable known signal the deep Q-network captures
+  75–85% of the ideal Sharpe even for a weak signal; tabular agents need more data. With a
+  training-period drift every agent goes long and loses; mirroring fixes it. Adding an uninformative
+  input that sits far from zero defeats mirroring (about 90% long, Sharpe −0.23).
+- **Multiple testing and power.** 61 variants; Bonferroni bar t = 3.15; best test t = 1.91 (3-month
   macro). A true Sharpe of 0.4 is detected in the 12-year test period only 39% of the time; 80% power
   needs 39 years (`results/ext_power.csv`). The look-ahead effect (+5.4% a year in 2021–24) has t = 1.34.
-- **Synthetic-data lab.** On simulated markets with a known signal, the RL agents capture 80–85% of
-  the ideal Sharpe when the signal is strong but learn little from a signal as weak as ours (ideal
-  about 0.2); OLS finds it at once. With a training-period drift, every agent without mirroring goes
-  long and loses; with mirroring every agent earns near the ideal (`results/lab_*.csv`).
-- **Sharpe-trained network.** 0.72 in validation, −0.06 after 2015 (it learns the drift); with
-  mirroring, 0.11 after 2015 and 0.62 in 2021–24. RL agents trained on a fitted simulator: no better.
 
 ## Known caveats
 

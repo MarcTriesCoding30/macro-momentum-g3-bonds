@@ -8,7 +8,7 @@ Then rebuild the report:  python3 report/export_tables.py && node report/build_r
 import sys
 
 from src import (data_download, build_dataset, curves_pca, layer1_linear, layer3_rl, extensions,
-                 futures_check, power, rl_lab, figures)
+                 futures_check, power, rl_lab, stability, figures)
 
 if __name__ == "__main__":
     data_download.download_all()
@@ -24,4 +24,5 @@ if __name__ == "__main__":
     futures_check.main()
     power.main()                    # statistical power and the look-ahead test
     rl_lab.main()                   # synthetic-data laboratory for the RL agents
+    stability.main()                # stability of the signal-return relationship; what the models learned
     figures.main()

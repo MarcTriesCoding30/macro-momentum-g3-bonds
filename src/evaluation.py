@@ -189,9 +189,15 @@ def spanning(y, X, lags=6):
     return res
 
 
-def evaluate_predictions(f, preds, first_test="2000-01-31"):
+def evaluate_predictions(f, preds, first_test="2000-01-31", direct=()):
     """Out-of-sample R^2 vs the historical mean and net performance of the
-    Lecture 5 turnover rule applied to each model's forecasts."""
+    Lecture 5 turnover rule applied to each model's forecasts.
+
+    Forecasts are standardised by their own expanding mean and volatility before the rule is
+    applied, so a model trades the DEVIATION of its forecast from its own past average, not the
+    level (the level is mostly the sample drift; see layer2_level_diagnostic.csv).
+    Keys listed in `direct` are models that output positions, not forecasts: they are traded as
+    they are, only rescaled by their own expanding root-mean-square (no de-meaning, no rule)."""
     f = f.copy()
     f["bench"] = hist_mean_benchmark(f)
     r2_rows, perf_rows = [], []
@@ -203,7 +209,11 @@ def evaluate_predictions(f, preds, first_test="2000-01-31"):
             r2_rows.append({"model": key, "period": per,
                             "R2_oos_%": 100 * r2_oos(f.loc[m, "y"], p[m], f.loc[m, "bench"])})
         g = f.assign(pred=p)
-        g["mu"] = g.groupby("country")["pred"].transform(lambda s: expanding_z(s, 24))
-        w = turnover_rule(g, "mu", gamma=1.0, kappa=0.25)
+        if key in direct:
+            rms = g.groupby("country")["pred"].transform(lambda s: np.sqrt((s ** 2).expanding(24).mean()))
+            w = (g["pred"] / rms).clip(-1, 1)
+        else:
+            g["mu"] = g.groupby("country")["pred"].transform(lambda s: expanding_z(s, 24))
+            w = turnover_rule(g, "mu", gamma=1.0, kappa=0.25)
         perf_rows += period_table(portfolio(strategy_returns(g, w)), key)
     return pd.DataFrame(r2_rows), pd.DataFrame(perf_rows)

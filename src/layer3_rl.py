@@ -31,7 +31,8 @@ Agents
   Planning       model-based: estimated transition matrix + expected returns, value iteration
                  (Lectures 16 and 18)
   DQN            neural Q-function on continuous signals with replay, target network and
-                 fitted-Q iterations (syllabus; Mnih et al. 2015)
+                 fitted-Q iterations (syllabus; Mnih et al. 2015); each iteration is stopped
+                 early on the most recent 20% of the training window
 All are refitted every January on data dated <= previous month and trade greedily.
 """
 import warnings
@@ -211,11 +212,13 @@ def dqn_single(train, mirror=True, lam=0.0, gamma=0.95, cost_bp=COST_BP, iters=3
     for _, g in train.groupby("country"):
         g = g[g["ok"] & g["rx_next"].notna() & g[feats].notna().all(axis=1)].sort_values("date")
         X = g[feats].values
-        rows.append((X[:-1], X[1:], g["rx_next"].values[:-1], g["vol"].values[:-1]))
+        held = np.arange(len(X) - 1) >= int(0.8 * (len(X) - 1))    # last 20% of each history
+        rows.append((X[:-1], X[1:], g["rx_next"].values[:-1], g["vol"].values[:-1], held))
         if mirror:
-            rows.append((-X[:-1], -X[1:], -g["rx_next"].values[:-1], g["vol"].values[:-1]))
+            rows.append((-X[:-1], -X[1:], -g["rx_next"].values[:-1], g["vol"].values[:-1], held))
     X0 = np.concatenate([r[0] for r in rows]); X1 = np.concatenate([r[1] for r in rows])
     rx = np.concatenate([r[2] for r in rows]); vol = np.concatenate([r[3] for r in rows])
+    held = np.tile(np.concatenate([r[4] for r in rows]), NA)       # validation rows (all positions)
     n = len(X0)
     # replay buffer: every row paired with every possible current position p
     P = np.repeat(np.arange(NA), n)
@@ -232,17 +235,29 @@ def dqn_single(train, mirror=True, lam=0.0, gamma=0.95, cost_bp=COST_BP, iters=3
     # next state for action a: (signals at t+1, position a)
     Sn_t = [torch.tensor(np.hstack([Xn, np.tile(np.eye(NA)[a], (len(Xn), 1))]), dtype=torch.float32)
             for a in range(NA)]
+    tr_idx, va_idx = torch.tensor(np.where(~held)[0]), torch.tensor(np.where(held)[0])
     for _ in range(iters):
         with torch.no_grad():                      # frozen target network
             nxt = torch.stack([net(Sn_t[a]).max(dim=1).values for a in range(NA)], dim=1)
             Y = R_t + gamma * nxt
+        # early stopping on the held-out, most recent 20% (as for the Layer 2 networks)
+        best, best_state, wait = np.inf, None, 0
         for _ in range(epochs):
-            perm = torch.randperm(len(S0_t))
+            perm = tr_idx[torch.randperm(len(tr_idx))]
             for i in range(0, len(perm), 256):
                 idx = perm[i:i + 256]
                 opt.zero_grad()
                 ((net(S0_t[idx]) - Y[idx]) ** 2).mean().backward()
                 opt.step()
+            with torch.no_grad():
+                v = ((net(S0_t[va_idx]) - Y[va_idx]) ** 2).mean().item()
+            if v < best - 1e-6:
+                best, best_state, wait = v, {k: t.clone() for k, t in net.state_dict().items()}, 0
+            else:
+                wait += 1
+                if wait >= 3:
+                    break
+        net.load_state_dict(best_state)
     net.eval()
 
     def qvals(x, p):

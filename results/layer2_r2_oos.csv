@@ -11,6 +11,9 @@ MLP trained on Sharpe ratio,2021-24,-2.4801442318581834
 MLP trained on Sharpe ratio + mirror,2000-2014,-0.31495206400780074
 MLP trained on Sharpe ratio + mirror,test 2015+,1.4986645714683444
 MLP trained on Sharpe ratio + mirror,2021-24,3.6056323418881986
+"MLP trained on Sharpe ratio + mirror, no curve inputs",2000-2014,-1.836154929570455
+"MLP trained on Sharpe ratio + mirror, no curve inputs",test 2015+,2.1664741317408254
+"MLP trained on Sharpe ratio + mirror, no curve inputs",2021-24,4.5680688444019735
 Ridge + macro,2000-2014,-0.3116024222593827
 Ridge + macro,test 2015+,-0.4055805524000089
 Ridge + macro,2021-24,-0.6145764449218882

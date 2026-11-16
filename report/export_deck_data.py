@@ -53,15 +53,24 @@ perf = pd.read_csv(ROOT / "results" / "layer3_rl_performance.csv")
 perf["name"] = perf["label"].str.split(" \\| ").str[:-1].str.join(" | ")
 perf["per"] = perf["label"].str.split(" \\| ").str[-1]
 pp = perf.pivot_table(index="name", columns="per", values="sharpe", sort=False)
-pick = [("Q v1: 18 states", "Tabular Q v1"), ("Q: 18 states + mirror", "Tabular Q + mirror"),
-        ("Plan v1: 18 states", "Planner v1 (selected)"), ("Plan: 18 states + mirror", "Planner + mirror"),
-        ("DQN: no mirror", "DQN"), ("DQN: continuous signals + mirror", "DQN + mirror"),
-        ("DQN ensemble x3 + mirror, trained at 10bp", "DQN ensemble, 10bp"),
-        ("Q full-info trained on simulator (synthetic data)", "Q on simulator data"),
-        ("DQN trained on simulator (synthetic data)", "DQN on simulator data"), ("Signal combo (macro+carry+trend)", "Signal average")]
+pick = [("Q v1: 18 states", "Tabular Q-learning"), ("Q: 18 states + mirror", "Tabular Q-learning + mirror"),
+        ("Plan v1: 18 states", "Planner (selected)"), ("Plan: 18 states + mirror", "Planner + mirror"),
+        ("DQN: no mirror", "Deep Q-network"), ("DQN: continuous signals + mirror", "Deep Q-network + mirror"),
+        ("Signal combo (macro+carry+trend)", "Signal average")]
 out["rl"] = {"labels": [b for _, b in pick],
              "test": [round(float(pp.loc[a, "test 2015+"]), 2) for a, _ in pick],
              "r2124": [round(float(pp.loc[a, "2021-24"]), 2) for a, _ in pick]}
+
+# what the models learned: weight of each model's positions on macro momentum
+pl = pd.read_csv(ROOT / "results" / "ext_position_loadings.csv")
+NM = [("Q v1: 18 states", "Tabular Q-learning"), ("Q: 18 states + mirror", "Tabular Q-learning + mirror"),
+      ("Plan v1: 18 states", "Planner"), ("Plan: 18 states + mirror", "Planner + mirror"),
+      ("DQN: no mirror", "Deep Q-network"), ("DQN: continuous signals + mirror", "Deep Q-network + mirror"),
+      ("MLP signals", "Forecasting network"),
+      ("MLP trained on Sharpe ratio + mirror, no curve inputs", "Sharpe-trained network")]
+pl = pl.set_index("model")
+out["loadings"] = {"labels": ["Signal average"] + [b for _, b in NM],
+                   "macro": [0.33] + [round(float(pl.loc[a, "macro"]), 2) for a, _ in NM]}
 
 (Path(__file__).parent / "deck_data.json").write_text(json.dumps(out, indent=1))
 print("wrote deck_data.json")

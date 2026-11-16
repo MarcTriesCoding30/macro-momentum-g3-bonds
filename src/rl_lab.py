@@ -142,8 +142,72 @@ def drift_shift(seeds=4, years=75):
     return pd.DataFrame(rows)
 
 
+def regime_leak(seeds=8, years=75, level=-1.3):
+    """Third experiment: when does mirror augmentation fail?
+
+    Same drift shift as above, plus a second input w that has NO predictive power for returns
+    but is persistent and sits far from zero (mean `level`) in both samples, like the yield level
+    in 1990-2026, which stayed below its historical average throughout. Mirroring flips w too,
+    so the agent can tell the original history (w < 0, returns drift up) from the mirrored one
+    (w > 0, returns drift down) and learns 'w < 0 -> long': the drift comes back through w."""
+    import torch
+    from .layer2_utility import train_utility_net
+    b = calibrate_b(0.4)
+
+    def regime_input(n, seed):
+        rng = np.random.default_rng(seed)
+        w = np.empty(n); w[0] = level
+        for t in range(1, n):
+            w[t] = level + PHI * (w[t - 1] - level) + 0.5 * np.sqrt(1 - PHI ** 2) * rng.normal()
+        return w
+
+    zt, ut = simulate(TEST_YEARS, 0.0, 0.0, seed=778)
+    y_test = -0.10 + b * zt + ut
+    wt = regime_input(len(zt), 4242)
+    oracle = net_sharpe(np.clip(zt, -1, 1), y_test)
+    rows = []
+    for s in range(seeds):
+        z, y = simulate(years, b, 0.18, seed=150 + s)
+        train = to_frame(z, y, n_paths=3)
+        train["w"] = regime_input(len(train), 900 + s)
+        for feats in (["z"], ["z", "w"]):
+            Xte = np.c_[zt, wt][:, :len(feats)]
+            # deep Q-network with mirror augmentation
+            if True:
+                q = dqn_single(train, mirror=True, feats=feats, iters=20, epochs=10, seed=s)
+                p, pos = 2, np.empty(len(zt))
+                for t in range(len(zt)):
+                    p = int(np.argmax(q(Xte[t], p)))
+                    pos[t] = ACTIONS[p]
+                rows.append({"agent": "Deep Q-network", "inputs": " + ".join(feats), "seed": s,
+                             "share long": (pos > 0).mean(), "test Sharpe": net_sharpe(pos, y_test),
+                             "oracle Sharpe": oracle})
+            # network trained on the Sharpe ratio, mirrored training data
+            X, yy = train[feats].values.astype(np.float32), (train["rx_next"].values / VOL).astype(np.float32)
+            X2 = np.stack([X, -X], axis=1).reshape(-1, X.shape[1])
+            y2 = np.stack([yy, -yy], axis=1).reshape(-1)
+            out = []
+            for k in range(3):
+                net = train_utility_net(X2, y2, seed=10 * s + k)
+                net.eval()
+                with torch.no_grad():
+                    out.append(torch.tanh(net(torch.tensor(Xte, dtype=torch.float32)).squeeze(-1)).numpy())
+            pos = np.mean(out, axis=0)
+            pos = np.clip(pos / np.sqrt(np.mean(pos ** 2)), -1, 1)
+            rows.append({"agent": "Network trained on Sharpe ratio", "inputs": " + ".join(feats), "seed": s,
+                         "share long": (pos > 0).mean(), "test Sharpe": net_sharpe(pos, y_test),
+                         "oracle Sharpe": oracle})
+    return pd.DataFrame(rows)
+
+
 def main():
     pd.set_option("display.width", 200)
+    import sys
+    if "--only-leak" in sys.argv:
+        lk = regime_leak()
+        lk.to_csv(RESULTS / "lab_leak.csv", index=False)
+        print(lk.groupby(["agent", "inputs"])[["share long", "test Sharpe", "oracle Sharpe"]].mean().round(2))
+        return
     print("learnability grid")
     lab = learnability()
     lab.to_csv(RESULTS / "lab_learnability.csv", index=False)
@@ -152,6 +216,10 @@ def main():
     dr = drift_shift()
     dr.to_csv(RESULTS / "lab_drift.csv", index=False)
     print(dr.groupby(["agent", "mirror augmentation"])[["average position", "test Sharpe"]].mean().round(2))
+    print("regime leak")
+    lk = regime_leak()
+    lk.to_csv(RESULTS / "lab_leak.csv", index=False)
+    print(lk.groupby(["agent", "inputs"])[["share long", "test Sharpe", "oracle Sharpe"]].mean().round(2))
 
 
 if __name__ == "__main__":

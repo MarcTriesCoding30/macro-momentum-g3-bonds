@@ -82,12 +82,12 @@ perf = pd.concat([pd.read_csv(R / "layer1_forecast_strategies.csv"), pd.read_csv
 perf["name"] = perf["label"].str.split(" \\| ").str[0]
 perf["per"] = perf["label"].str.split(" \\| ").str[-1]
 pp = perf.drop_duplicates(["name", "per"]).pivot(index="name", columns="per", values="sharpe")
-order = [("OLS carry+trend+curve", "OLS: carry, trend, curve"), ("OLS + macro", "OLS: + macro"),
+order = [("OLS + macro", "OLS: carry, trend, curve, macro"),
          ("Ridge carry+trend+curve", "Ridge: carry, trend, curve"), ("Ridge + macro", "Ridge: + macro"),
-         ("Ridge + macro (PCA level/slope/curvature)", "Ridge: + macro, PCA curve factors"),
          ("MLP signals", "Feedforward network (MLP)"), ("LSTM raw sequences L=12", "LSTM on raw real-time sequences"),
          ("MLP trained on Sharpe ratio", "Network trained on Sharpe ratio"),
-         ("MLP trained on Sharpe ratio + mirror", "Network trained on Sharpe ratio + mirror")]
+         ("MLP trained on Sharpe ratio + mirror", "Network trained on Sharpe ratio + mirror"),
+         ("MLP trained on Sharpe ratio + mirror, no curve inputs", "Same, without yield-curve inputs")]
 rows = []
 for k, lab in order:
     if "Sharpe ratio" in k:   # outputs positions, not return forecasts: R^2 is not meaningful
@@ -121,8 +121,27 @@ for _, r in sm.iterrows():
     tag = " ★" if r.get("overall_rl_choice", False) else (" •" if r["selected_on_validation"] else "")
     rows.append([r["label"] + tag, f2(r["val_sharpe_2000_14"]), f2(rl.loc[r["label"], "test 2015+"]),
                  f2(rl.loc[r["label"], "2021-24"]), f2(r["avg_pos"]), f2(r["turnover"])])
-tables["rl"] = {"header": ["Agent / variant", "Sharpe 2000–14 (validation)", "Sharpe test", "Sharpe 2021–24",
-                           "Average position", "Turnover / month"], "rows": rows}
+hdr = ["Agent / variant", "Sharpe 2000–14 (validation)", "Sharpe test", "Sharpe 2021–24",
+       "Average position", "Turnover / month"]
+tables["rl_all"] = {"header": hdr, "rows": rows}
+# main-text table: benchmarks plus, for each agent family, the first version and its mirrored counterpart
+CORE = {"Signal combo (macro+carry+trend)": "Benchmark: signal average", "Always long": "Benchmark: always long",
+        "Q v1: 18 states": "Tabular Q-learning", "Q: 18 states + mirror": "Tabular Q-learning + mirror",
+        "Plan v1: 18 states": "Planner", "Plan: 18 states + mirror": "Planner + mirror",
+        "DQN: no mirror": "Deep Q-network", "DQN: continuous signals + mirror": "Deep Q-network + mirror"}
+core = []
+for r in rows:
+    base = r[0].replace(" ★", "").replace(" •", "")
+    if base in CORE:
+        core.append([CORE[base] + (" ★" if "★" in r[0] else "")] + r[1:])
+core.sort(key=lambda r: list(CORE.values()).index(r[0].replace(" ★", "")))
+tables["rl"] = {"header": hdr, "rows": core}
+allrl = sm[sm["label"].str.match(r"^(Q|Plan|DQN)") & ~sm["label"].str.contains(r"\|")]
+tables["rl_range"] = {"n": str(len(allrl)),
+                      "test_min": f2(min(rl.loc[l, "test 2015+"] for l in allrl["label"])),
+                      "test_max": f2(max(rl.loc[l, "test 2015+"] for l in allrl["label"])),
+                      "reg_min": f2(min(rl.loc[l, "2021-24"] for l in allrl["label"])),
+                      "reg_max": f2(max(rl.loc[l, "2021-24"] for l in allrl["label"]))}
 rows = []
 for k in ["Q: 18 states + mirror | exploration decay x0.2", "Q: 18 states + mirror", "Q: 18 states + mirror | exploration decay x50"]:
     m = sm[sm["label"] == k].iloc[0]
@@ -189,6 +208,39 @@ if dl.exists():
                          f2(x.loc[True, "average position"]), f2(x.loc[True, "test Sharpe"])])
     tables["labdrift"] = {"header": ["Agent", "Avg. position, no mirror", "Sharpe, no mirror", "Avg. position, mirror",
                                      "Sharpe, mirror"], "rows": rows, "oracle": f2(orc)}
+
+lk = R / "lab_leak.csv"
+if lk.exists():
+    d = pd.read_csv(lk).groupby(["agent", "inputs"])[["share long", "test Sharpe"]].mean()
+    orc = pd.read_csv(lk)["oracle Sharpe"].iloc[0]
+    rows = []
+    for a in ["Deep Q-network", "Network trained on Sharpe ratio"]:
+        rows.append([a, f"{100 * d.loc[(a, 'z'), 'share long']:.0f}%", f2(d.loc[(a, "z"), "test Sharpe"]),
+                     f"{100 * d.loc[(a, 'z + w'), 'share long']:.0f}%", f2(d.loc[(a, "z + w"), "test Sharpe"])])
+    tables["lableak"] = {"header": ["Agent (mirrored training)", "Months long, signal only", "Sharpe, signal only",
+                                    "Months long, + regime input", "Sharpe, + regime input"], "rows": rows, "oracle": f2(orc)}
+sp_ = R / "layer2_sharpe_net_positions.csv"
+if sp_.exists():
+    d = pd.read_csv(sp_)
+    tables["sharpe_net_long"] = {f"{r['model']} | {r['period']}": f"{100 * r['share_long']:.0f}%" for _, r in d.iterrows()}
+lv = R / "layer2_level_diagnostic.csv"
+if lv.exists():
+    d = pd.read_csv(lv)
+    tables["mlp_level"] = {r["label"].split(" | ")[-1]: f2(r["sharpe"]) for _, r in d.iterrows()}
+
+st = pd.read_csv(R / "ext_stability.csv")
+tables["stability"] = {"header": ["Period", "Average return (intercept)", "Macro momentum", "Carry", "Trend"],
+                       "rows": [[r["period"].replace("-", "–")] + [f"{f2(r[k])} ({f2(r['t_' + k], 1)})" for k in ["intercept", "macro", "z_carry", "z_trend"]]
+                                for _, r in st.iterrows() if r["period"] != "2021-24"]}
+pl = pd.read_csv(R / "ext_position_loadings.csv")
+NM = {"Q v1: 18 states": "Tabular Q-learning", "Q: 18 states + mirror": "Tabular Q-learning + mirror",
+      "Plan v1: 18 states": "Planner", "Plan: 18 states + mirror": "Planner + mirror",
+      "DQN: no mirror": "Deep Q-network", "DQN: continuous signals + mirror": "Deep Q-network + mirror",
+      "MLP signals": "Feedforward network (forecast)",
+      "MLP trained on Sharpe ratio + mirror, no curve inputs": "Network trained on Sharpe ratio + mirror, no curve inputs"}
+rows = [["Signal average (by construction)", "0.33", "0.33", "0.33"]]
+rows += [[NM[r["model"]], f2(r["macro"]), f2(r["carry"]), f2(r["trend"])] for _, r in pl.iterrows() if r["model"] in NM]
+tables["loadings"] = {"header": ["Model", "Macro momentum", "Carry", "Trend"], "rows": rows}
 
 mt = pd.read_csv(R / "ext_multiple_testing.csv").iloc[0]
 tables["mt"] = {k: (str(v) if not isinstance(v, float) else f2(v)) for k, v in mt.items()}

@@ -204,7 +204,7 @@ def fig_lab():
         ax.axhline(0, color=INK2, lw=0.6)
     axes[0].set_ylabel("Out-of-sample net Sharpe")
     axes[0].legend(loc="upper center", bbox_to_anchor=(1.7, -0.22), ncol=4, frameon=False, fontsize=8.5)
-    fig.suptitle("Synthetic-data lab: the forecast rule finds a known signal at once; RL agents learn slowly and plateau below the ideal",
+    fig.suptitle("Simulation lab: a stable signal can be learned; the deep Q-network needs the least data of the RL agents",
                  x=0.01, y=1.03, ha="left", fontsize=11, fontweight="bold", color=INK)
     fig.tight_layout()
     fig.savefig(OUT / "fig7_rl_lab.png", dpi=200, bbox_inches="tight")

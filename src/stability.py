@@ -1,0 +1,68 @@
+"""Why do learned models fail where a fixed average works? Stability of the signal-return relationship.
+
+Run:  python -m src.stability   ->  results/ext_stability.csv, results/ext_position_loadings.csv
+
+(1) Pooled regression of next-month vol-scaled returns on the three signals, by period
+    (standard errors clustered by month). A learner trained on 1993-2014 fits those coefficients.
+(2) What the trained models actually do: regression of each model's out-of-sample position on the
+    three signals. The signal average has loadings (1/3, 1/3, 1/3) by construction.
+"""
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+
+from .config import RESULTS, TEST_START, REGIME_START, REGIME_END
+from .evaluation import load_features
+
+X = ["macro", "z_carry", "z_trend"]
+
+
+def by_period(f):
+    d = f.dropna(subset=X + ["y"])
+    per = [("Training 1993-2014", d["date"] < TEST_START), ("Test 2015+", d["date"] >= TEST_START),
+           ("2021-24", (d["date"] >= REGIME_START) & (d["date"] <= REGIME_END)), ("Full sample", d["date"] > "1900")]
+    rows = []
+    for lab, m in per:
+        g = d[m]
+        r = sm.OLS(g["y"], sm.add_constant(g[X])).fit(cov_type="cluster", cov_kwds={"groups": g["date"].factorize()[0]})
+        row = {"period": lab, "n": len(g)}
+        for k, name in [("const", "intercept")] + [(x, x) for x in X]:
+            row[name], row["t_" + name] = r.params[k], r.tvalues[k]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def position_loadings(f):
+    pos = {}
+    l3 = pd.read_csv(RESULTS / "layer3_positions.csv", parse_dates=["date"])
+    m3 = f[["date", "country"]].merge(l3, on=["date", "country"], how="left")
+    for k in ["Q v1: 18 states", "Q: 18 states + mirror", "Plan v1: 18 states", "Plan: 18 states + mirror",
+              "DQN: no mirror", "DQN: continuous signals + mirror", "DQN ensemble x3 + mirror"]:
+        pos[k] = m3[k].values
+    l2 = pd.read_csv(RESULTS / "layer2_predictions.csv", parse_dates=["date"])
+    m2 = f[["date", "country"]].merge(l2, on=["date", "country"], how="left")
+    for k in ["MLP signals", "MLP trained on Sharpe ratio + mirror, no curve inputs"]:
+        pos[k] = m2[k].values
+    rows = []
+    for k, p in pos.items():
+        g = f.assign(p=p).dropna(subset=X + ["p"])
+        g = g[g["date"] >= "2000-01-31"]
+        z = (g["p"] - g["p"].mean()) / g["p"].std()
+        r = sm.OLS(z, sm.add_constant(g[X])).fit()
+        rows.append({"model": k, "macro": r.params["macro"], "carry": r.params["z_carry"],
+                     "trend": r.params["z_trend"], "R2": r.rsquared})
+    return pd.DataFrame(rows)
+
+
+def main():
+    pd.set_option("display.width", 200)
+    f = load_features()
+    a, b = by_period(f), position_loadings(f)
+    a.to_csv(RESULTS / "ext_stability.csv", index=False)
+    b.to_csv(RESULTS / "ext_position_loadings.csv", index=False)
+    print(a.round(3).to_string(index=False))
+    print(b.round(2).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
