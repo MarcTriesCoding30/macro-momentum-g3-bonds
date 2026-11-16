@@ -1,0 +1,19 @@
+signal,scope,period,sharpe,ann_ret_%
+"baseline (lagged revised DE/UK, Eurostat/ONS)",all countries,2013-07..2024-03,0.4881193964182916,3.1748248925081324
+"baseline (lagged revised DE/UK, Eurostat/ONS)",all countries,test 2015+,0.4309396512135763,2.722199394585741
+"baseline (lagged revised DE/UK, Eurostat/ONS)",all countries,2021-24,0.7274473651627563,6.9223585178479885
+"baseline (lagged revised DE/UK, Eurostat/ONS)",DE+UK only,2013-07..2024-03,0.5522800925315341,4.097589661711163
+"baseline (lagged revised DE/UK, Eurostat/ONS)",DE+UK only,test 2015+,0.4506362157392505,3.2333985101863028
+"baseline (lagged revised DE/UK, Eurostat/ONS)",DE+UK only,2021-24,0.9001007404074778,9.686640488146514
+"same OECD source, revised, 3m lag",all countries,2013-07..2024-03,0.24466739526419512,1.415124710573137
+"same OECD source, revised, 3m lag",all countries,test 2015+,0.2266023531868596,1.2780800791056866
+"same OECD source, revised, 3m lag",all countries,2021-24,0.38900799216279,3.239646016175453
+"same OECD source, revised, 3m lag",DE+UK only,2013-07..2024-03,0.2181136552868785,1.4580393888086698
+"same OECD source, revised, 3m lag",DE+UK only,test 2015+,0.16432838377477416,1.067219536966222
+"same OECD source, revised, 3m lag",DE+UK only,2021-24,0.430285382682903,4.162571735637711
+"same OECD source, real-time vintages",all countries,2013-07..2024-03,0.22836829512359413,1.3990176559978487
+"same OECD source, real-time vintages",all countries,test 2015+,0.25320610865529763,1.5074115606895022
+"same OECD source, real-time vintages",all countries,2021-24,0.18113377268060393,1.5595299714338724
+"same OECD source, real-time vintages",DE+UK only,2013-07..2024-03,0.20410281572568406,1.4338788069457382
+"same OECD source, real-time vintages",DE+UK only,test 2015+,0.20645799887232488,1.4112167593419451
+"same OECD source, real-time vintages",DE+UK only,2021-24,0.16058795623983216,1.6423976685253379

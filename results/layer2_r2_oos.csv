@@ -1,0 +1,19 @@
+model,period,R2_oos_%
+MLP signals,2000-2014,0.12268125801301322
+MLP signals,test 2015+,0.3928735993930621
+MLP signals,2021-24,0.7607925757829537
+LSTM raw sequences L=12,2000-2014,-2.21278067520152
+LSTM raw sequences L=12,test 2015+,-0.01114448026704462
+LSTM raw sequences L=12,2021-24,0.3963578530753131
+MLP trained on Sharpe ratio,2000-2014,1.152466998281232
+MLP trained on Sharpe ratio,test 2015+,-1.643744782204437
+MLP trained on Sharpe ratio,2021-24,-2.4801442318581834
+MLP trained on Sharpe ratio + mirror,2000-2014,-0.31495206400780074
+MLP trained on Sharpe ratio + mirror,test 2015+,1.4986645714683444
+MLP trained on Sharpe ratio + mirror,2021-24,3.6056323418881986
+Ridge + macro,2000-2014,-0.3116024222593827
+Ridge + macro,test 2015+,-0.4055805524000089
+Ridge + macro,2021-24,-0.6145764449218882
+Ridge carry+trend+curve,2000-2014,-0.0833939730584099
+Ridge carry+trend+curve,test 2015+,-0.6865183978454592
+Ridge carry+trend+curve,2021-24,-0.6160026168836374

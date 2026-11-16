@@ -1,0 +1,17 @@
+agent,val_sharpe,val_beta_to_long,val_alpha_%,val_alpha_t,test_sharpe,sharpe_2124
+Q v1: 18 states,0.56,0.44,0.7,0.51,-0.01,-0.51
+Q: 18 states + mirror,0.07,0.14,-0.56,-0.41,-0.03,-0.09
+Q: combo5 + mirror,-0.21,-0.1,-0.55,-0.35,-0.2,-0.62
+Q: combo5 + mirror + risk penalty,-0.2,-0.07,-0.3,-0.27,-0.13,-0.33
+Q: combo5 + mirror + 10y window,0.13,0.04,0.37,0.3,0.3,0.29
+Plan v1: 18 states,0.61,0.64,0.57,0.51,0.17,-0.21
+Plan: 18 states + mirror,0.33,0.26,0.57,0.35,0.15,0.16
+Plan: combo5 + mirror,-0.19,-0.14,-0.36,-0.19,-0.35,-0.55
+Plan: combo5 + mirror + 10y window,0.05,-0.04,0.63,0.34,0.18,0.85
+Q full-info: 18 states + mirror,0.31,0.22,0.64,0.39,0.15,0.16
+"Q full-info: 18 states + mirror, trained at 10bp",0.33,0.25,0.66,0.41,0.07,0.15
+Q full-info: combo5 + mirror,-0.19,-0.19,-0.12,-0.06,-0.37,-0.5
+DQN: continuous signals + mirror,0.08,-0.03,0.75,0.52,-0.02,-0.49
+DQN: no mirror,0.52,0.09,2.72,1.74,-0.22,-0.18
+DQN ensemble x3 + mirror,0.24,0.01,1.42,0.95,-0.38,-0.84
+"DQN ensemble x3 + mirror, trained at 10bp",0.3,-0.07,2.23,1.62,0.23,0.2

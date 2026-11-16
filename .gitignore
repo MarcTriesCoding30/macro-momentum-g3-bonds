@@ -1,0 +1,8 @@
+report/node_modules/
+data/raw/
+data/external/
+__pycache__/
+*.pyc
+.DS_Store
+~$*
+results/*_log.txt

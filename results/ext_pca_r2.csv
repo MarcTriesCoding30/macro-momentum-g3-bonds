@@ -1,0 +1,10 @@
+model,period,R2_oos_%
+Ridge + macro (level/slope proxies),2000-2014,-0.3116024222593827
+Ridge + macro (level/slope proxies),test 2015+,-0.4055805524000089
+Ridge + macro (level/slope proxies),2021-24,-0.6145764449218882
+Ridge + macro (PCA level/slope/curvature),2000-2014,-0.09900014397303813
+Ridge + macro (PCA level/slope/curvature),test 2015+,-1.0122886447302637
+Ridge + macro (PCA level/slope/curvature),2021-24,-1.9057878700758701
+Ridge PCA curve only (no macro),2000-2014,0.743234604907872
+Ridge PCA curve only (no macro),test 2015+,-0.9931643776516452
+Ridge PCA curve only (no macro),2021-24,-1.4999877579134235
