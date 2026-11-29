@@ -9,7 +9,7 @@ carry and trend, what do they actually learn?
 | --- | --- |
 | Proposal | `Proposal_Macro_Momentum_G3_Bonds.docx` |
 | Written report (draft, 15 pages) | `Report_Macro_Momentum_G3_Bonds.docx` |
-| Presentation (18 slides + 4 backup, speaker notes) | `Presentation_Macro_Momentum_G3_Bonds.pptx` |
+| Presentation (Beamer, 18 slides + 4 backup, speaker notes in the source) | `presentation/Presentation_Macro_Momentum_G3_Bonds.pdf` (source: `presentation/deck.tex`) |
 | Results tables | `results/*.csv` |
 | Figures | `results/figures/*.png` |
 
@@ -21,18 +21,13 @@ Run from the `Project/` folder (works the same in bash, zsh and Windows PowerShe
 pip install -r requirements.txt
 python run_all.py                     # data -> panel -> all layers -> extensions -> figures (~45 min)
 python report/export_tables.py        # tables for the report
-npm install --prefix report           # once: installs the docx and pptxgenjs packages
+npm install --prefix report           # once: installs the docx package
 node report/build_report.js           # rebuilds Report_Macro_Momentum_G3_Bonds.docx
-python report/export_deck_data.py
-node report/build_deck.js             # rebuilds the presentation (older PowerPoint version, superseded by the Beamer deck)
+python report/export_deck_data.py     # chart data for the deck
 python presentation/make_figs.py      # charts for the Beamer deck (presentation/figs/*.pdf)
 # then compile presentation/deck.tex (pdflatex twice, tectonic, or Overleaf); the compiled deck is
 # presentation/Presentation_Macro_Momentum_G3_Bonds.pdf
 ```
-
-The deck's theme colours are written by an optional helper: set `APPLY_THEME` to the path of the
-pptx skill's `apply_theme.js` and `NODE_PATH` to `report/node_modules`. Without them the deck is
-built the same, with default theme colours.
 
 The panel ends at `END_DATE` in `src/config.py` (October 2026), so a re-run reproduces the numbers
 below. Raw downloads are cached in `data/raw/`; deleting them re-downloads today's data, and revised
@@ -59,7 +54,8 @@ reuses the existing `results/layer2_*.csv`.
 | `src/stability.py` | Signal-return regression by period; what each trained model's positions load on |
 | `src/sign_restriction.py` | Economic sign restrictions (Campbell-Thompson): regression on the three signals with non-negative weights |
 | `src/figures.py` | Report figures |
-| `report/` | Table/chart export, Word report builder, PowerPoint deck builder |
+| `report/` | Table/chart export, Word report builder |
+| `presentation/` | Beamer deck (`deck.tex`), chart script (`make_figs.py`), compiled PDF |
 
 ## Data
 
