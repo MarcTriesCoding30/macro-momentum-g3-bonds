@@ -28,7 +28,6 @@
 
 % ---------------------------------------------------------------- theme
 \usetheme{default}
-\usefonttheme{professionalfonts}
 \setbeamertemplate{navigation symbols}{}
 \setbeamersize{text margin left=0.9cm,text margin right=0.9cm}
 \setbeamercolor{normal text}{fg=ink,bg=white}
@@ -45,13 +44,11 @@
 \setlength{\leftmargini}{1.2em}
 
 \setbeamertemplate{frametitle}{%
-  \nointerlineskip
-  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt,leftskip=0.9cm,rightskip=0.9cm plus 1fil]{frametitle}%
-    \vspace*{0.5cm}%
-    \usebeamerfont{frametitle}\insertframetitle\par
-    \vspace{0.12cm}%
-    {\color{camber}\rule{1.6cm}{1.6pt}}\par
-  \end{beamercolorbox}}
+  \nointerlineskip\vskip0.42cm%
+  \parbox[t]{\textwidth}{\raggedright
+    \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\strut\insertframetitle\strut\par
+    \vskip2pt{\color{camber}\rule{1.6cm}{1.6pt}}\par}%
+  \vskip0.1cm}
 
 \setbeamertemplate{footline}{%
   \hbox to\paperwidth{\hspace{0.9cm}%
@@ -63,13 +60,14 @@
 % \stat{colour}{big number}{caption}   (box width = column width, padding included)
 \newcommand{\stat}[3]{%
   \begin{beamercolorbox}[wd=\dimexpr\linewidth-14pt\relax,sep=7pt,rounded=true]{statbox}%
-    {\fontsize{19}{21}\selectfont\bfseries\color{#1}#2}\par\vspace{3pt}%
-    {\footnotesize\color{ink}\raggedright #3\par}%
+    \raggedright{\fontsize{19}{21}\selectfont\bfseries\color{#1}#2}\\[3pt]%
+    \footnotesize\color{ink}#3\par
   \end{beamercolorbox}}
 % \card{heading}{text}
 \newcommand{\card}[2]{%
   \begin{beamercolorbox}[wd=\dimexpr\linewidth-14pt\relax,sep=7pt,rounded=true]{statbox}%
-    {\small\bfseries\color{navy}#1}\par\vspace{2pt}{\footnotesize\raggedright #2\par}%
+    \raggedright{\small\bfseries\color{navy}#1}\\[2pt]%
+    \footnotesize #2\par
   \end{beamercolorbox}}
 \newcommand{\source}[1]{\vfill{\scriptsize\color{ink2}#1\par}}
 \newcommand{\mns}{\ensuremath{-}}
@@ -86,6 +84,7 @@
 {
 \setbeamertemplate{footline}{}
 \setbeamercolor{background canvas}{bg=navy}
+\setbeamercolor{normal text}{fg=white,bg=navy}\usebeamercolor[fg]{normal text}
 \begin{frame}[plain]
   \vspace{1.6cm}
   {\color{camber}\rule{2.2cm}{2pt}}\par\vspace{0.5cm}
@@ -106,10 +105,10 @@
 \begin{frame}{The question: does the direction of the economy predict bond returns?}
   \centering
   \begin{tikzpicture}[
-      box/.style={draw=rule,fill=mist,rounded corners=3pt,minimum height=1.25cm,text width=2.75cm,align=center,font=\small},
+      box/.style={draw=rule,fill=mist,rounded corners=3pt,minimum height=1.25cm,text width=2.8cm,align=center,font=\footnotesize},
       arr/.style={-{Stealth[length=2.4mm]},line width=0.9pt,color=ink2}]
-    \node[box] (a) {Growth and inflation trending up};
-    \node[box,right=0.55cm of a] (b) {Central banks tighten, inflation risk rises};
+    \node[box] (a) {Growth and inflation\\ trending up};
+    \node[box,right=0.55cm of a] (b) {Central banks tighten,\\ inflation risk rises};
     \node[box,right=0.55cm of b] (c) {Bond yields rise};
     \node[box,right=0.55cm of c,fill=navy,draw=navy,text=white] (d) {Bond prices fall:\\ \textbf{go short bonds}};
     \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
@@ -134,8 +133,8 @@
 \begin{frame}{Three signals, three questions}
   \begin{columns}[T,onlytextwidth]
     \column{0.44\textwidth}
-      \card{Macro momentum}{Past-year change in growth and inflation. Rising $\to$ short bonds}\vspace{0.18cm}
-      \card{Carry}{What the bond earns if the yield curve stays where it is}\vspace{0.18cm}
+      \card{Macro momentum}{Past-year change in growth and inflation. Rising $\to$ short bonds}\vspace{0.12cm}
+      \card{Carry}{What the bond earns if the yield curve stays where it is}\vspace{0.12cm}
       \card{Trend}{The bond's own return over the past 12 months}
     \column{0.5\textwidth}
       \begin{enumerate}\setlength{\itemsep}{0.4cm}
@@ -144,7 +143,7 @@
         \item If not: what did the models actually learn, and are the models or the data to blame?
       \end{enumerate}
   \end{columns}
-  \source{Sharpe ratio = annual return $\div$ annual volatility; 0.3--0.5 is respectable for a single bond signal. Real-time = data as published on the day.}
+  \source{Sharpe ratio = annual return $\div$ annual volatility; 0.3--0.5 is respectable for one bond signal. Real-time = as published on the day.}
   \note{The three signals we combine. Macro momentum: the 12-month change in growth, measured by
   industrial production, and in inflation, measured by CPI, with the sign flipped because rising
   growth and inflation are bad for bonds. Carry: what the bond earns if the yield curve does not
@@ -235,12 +234,12 @@
 % ================================================================ 8
 \begin{frame}{Trend and the signal average earn their keep when inflation is high}
   \begin{columns}[c,onlytextwidth]
-    \column{0.6\textwidth}\includegraphics[width=0.9\linewidth]{regimes.pdf}
+    \column{0.6\textwidth}\includegraphics[width=0.84\linewidth]{regimes.pdf}
     \column{0.35\textwidth}
       \stat{cblue}{1.4\%}{Test-period alpha of macro momentum over carry and trend, per year ($t = 1.0$)}\vspace{0.3cm}
       \stat{corange}{1.07}{Signal-average Sharpe in the high-inflation group found by $k$-means}
   \end{columns}
-  \source{Country-month returns, out-of-sample from 2000. The $k$-means groups (three, Lecture~15) are formed after the fact and are descriptive.}
+  \source{Country-month returns, out-of-sample from 2000. The three $k$-means groups (Lecture~15) are formed after the fact.}
   \note{Split by real-time inflation: trend and the signal average earn their returns when inflation
   is above 3 percent; always-long bonds lose. Macro momentum helps a little. The spanning regression
   gives macro a test-period alpha over carry and trend of 1.4 percent a year, with a t of 1.0: weak.}
@@ -249,8 +248,8 @@
 % ================================================================ 9
 \begin{frame}{One month of delay, not revisions, explains the revised-data gap}
   \begin{columns}[c,onlytextwidth]
-    \column{0.57\textwidth}\includegraphics[width=\linewidth]{timing.pdf}
-    \column{0.39\textwidth}
+    \column{0.6\textwidth}\includegraphics[width=\linewidth]{timing.pdf}
+    \column{0.37\textwidth}
       \begin{itemize}\footnotesize\setlength{\itemsep}{0.22cm}
         \item The usual backtest on revised data looks excellent: \textbf{0.74} in 2021--24 against \textbf{0.17} in real time
         \item \textbf{Not revisions:} today's numbers for the same months earn 0.09
@@ -332,7 +331,7 @@
 
 % ================================================================ 12
 \begin{frame}{Mirroring removes the long bias, but no agent beats the signal average in the test period}
-  \centering\includegraphics[width=0.76\textwidth]{rl.pdf}
+  \centering\includegraphics[width=0.82\textwidth]{rl.pdf}
   \source{Net Sharpe ratios, 2~bp. All 18 variants: test \mns 0.37 to 0.30; 2021--24 \mns 0.62 to 0.85.}
   \note{Each agent type in its first version and with mirrored training. Mirroring brings the
   average position to about zero for all three and improves all three in 2021 to 24, when the drift
@@ -346,13 +345,11 @@
 % ================================================================ 13
 \begin{frame}{Simulation lab: with a stable signal, the agents learn}
   \begin{columns}[c,onlytextwidth]
-    \column{0.68\textwidth}\includegraphics[width=\linewidth]{lab.pdf}
-    \column{0.28\textwidth}
-      \stat{camber}{75--85\%}{of the ideal Sharpe captured by the deep Q-network with 75 asset-years (60--75\% with 25)}
+    \column{0.7\textwidth}\includegraphics[width=\linewidth]{lab.pdf}
+    \column{0.27\textwidth}
+      \stat{camber}{75--85\%}{of the ideal Sharpe captured by the deep Q-network with 75 asset-years (60--75\% with 25)}\par
       \vspace{0.15cm}
-      {\footnotesize With the exact Table~5 algorithm: 71--87\% at 75 asset-years, but only 27--41\% at 25 when the signal is weak.\par}
-      \vspace{0.2cm}
-      {\footnotesize A simple regression finds the signal with any amount of data.\par}
+      {\footnotesize\raggedright With the exact Table~5 algorithm: 71--87\% at 75 asset-years, but only 27--41\% at 25 when the signal is weak.\par}
   \end{columns}
   \source{Simulated $z_t = 0.95\,z_{t-1} + e_t$,\; $y_{t+1} = \mu + b\,z_t + u_{t+1}$; test on a separate 300 years. One-signal versions of the agents. Our real training windows: 12 to 90 asset-years.}
   \note{Are the agents badly built? In the spirit of the Dou, Goldstein and Ji laboratory approach
@@ -400,7 +397,7 @@
         Coefficient ($t$) & 1993--2014 & 2015+\\
         \midrule
         Average return & 0.16 (2.8) & \mns 0.02 (\mns 0.2)\\
-        Macro momentum & \mns 0.05 (\m1.0) & 0.10 (1.1)\\
+        Macro momentum & \mns 0.05 (\mns 1.0) & 0.10 (1.1)\\
         Carry & 0.05 (1.0) & 0.08 (1.0)\\
         Trend & 0.02 (0.3) & 0.01 (0.1)\\
         \bottomrule
@@ -476,6 +473,7 @@
 {
 \setbeamertemplate{footline}{}
 \setbeamercolor{background canvas}{bg=navy}
+\setbeamercolor{normal text}{fg=white,bg=navy}\usebeamercolor[fg]{normal text}
 \begin{frame}[plain]
   \vspace{0.9cm}
   {\color{camber}\rule{2.2cm}{2pt}}\par\vspace{0.4cm}
@@ -515,7 +513,7 @@
 
 \begin{frame}{Backup: the RL problem and the three agents}
   \footnotesize\renewcommand{\arraystretch}{1.25}
-  \begin{tabular}{@{}>{\bfseries\color{navy}}p{2.2cm}p{11.4cm}@{}}
+  \begin{tabular}{@{}>{\bfseries\leavevmode\color{navy}}p{2.2cm}>{\raggedright\arraybackslash}p{11.4cm}@{}}
     \toprule
     State & Macro tercile $\times$ trend sign $\times$ carry tercile (18) $\times$ current position (5)\\
     Action & Target position in $\{-1, -\tfrac12, 0, \tfrac12, 1\}$, scaled to 10\% annual risk\\

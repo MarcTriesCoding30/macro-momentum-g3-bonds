@@ -26,7 +26,8 @@ node report/build_report.js           # rebuilds Report_Macro_Momentum_G3_Bonds.
 python report/export_deck_data.py
 node report/build_deck.js             # rebuilds the presentation (older PowerPoint version, superseded by the Beamer deck)
 python presentation/make_figs.py      # charts for the Beamer deck (presentation/figs/*.pdf)
-# then compile presentation/deck.tex with pdflatex (twice), or upload the presentation/ folder to Overleaf
+# then compile presentation/deck.tex (pdflatex twice, tectonic, or Overleaf); the compiled deck is
+# presentation/Presentation_Macro_Momentum_G3_Bonds.pdf
 ```
 
 The deck's theme colours are written by an optional helper: set `APPLY_THEME` to the path of the
