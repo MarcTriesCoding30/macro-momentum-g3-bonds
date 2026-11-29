@@ -219,7 +219,7 @@ source(s, 'Lecture 2: a backtest becomes fiction when it uses information unavai
 section('Layer 2');
 s = slide('CONTENT', 'Deep learning improved accuracy, not portfolios',
   'The feedforward network has the best out-of-sample R squared, 0.39 percent in the test period, but its test Sharpe is only 0.05. Lecture 13 warns that a better forecast need not make more money, so we also trained the network directly on the Sharpe ratio. It simply went long, in 99 percent of test-period months: great until 2014, losses after. Mirrored training barely helped, it was still long 89 percent of the time, because the yield-level input tells the network it is in the bull market. Without the yield-curve inputs the long bias disappears, and so does the performance.');
-const rowsDL = [['Model', 'R² test, %', 'Sharpe 2000–14', 'Sharpe test', 'Months long'],
+const rowsDL = [['Model', 'R² test, %', 'Sharpe 2005–14', 'Sharpe test', 'Months long'],
   ['Feedforward network', '0.39', '0.18', '0.05', '–'], ['LSTM on raw sequences', '−0.01', '−0.16', '−0.08', '–'],
   ['Network trained on Sharpe', '–', '0.75', '−0.12', '99%'], ['… + mirrored training', '–', '0.66', '−0.15', '89%'],
   ['… + mirror, no yield-curve inputs', '–', '0.30', '−0.35', '51%']];
@@ -227,7 +227,7 @@ s.addTable(rowsDL.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i =
   { x: 0.5, y: 1.35, w: 6.0, colW: [2.5, 0.8, 0.95, 0.85, 0.9], rowH: 0.42, border: { type: 'solid', pt: 0.5, color: HEX.grid }, objectName: 'deep learning table' });
 stat(s, 6.8, 1.35, 2.7, '99%', 'Share of test-period months the Sharpe-trained network is long: it learned “bonds go up”', C.accent3);
 bullets(s, ['Even the forecasting network: trading the level of its forecast earns 0.66 before 2015, −0.08 after', 'Test Sharpe of the simple signal average: 0.38'], 6.8, 3.1, 2.7, 1.9, 13);
-source(s, 'R² against the historical mean; “months long” = share of test-period months with a long position. Net of 2 bp.');
+source(s, 'R² vs the historical mean. Months long: share of test months held long. Networks trade from Dec 2004 (LSTM Dec 2005). Net of 2 bp.');
 
 // ---------------------------------------------------------------- 10 RL diagnosis
 section('Layer 3');

@@ -268,10 +268,10 @@
  "forecast": {
   "header": [
    "Model",
-   "R² 2000–14",
+   "R² to 2014",
    "R² test",
    "R² 2021–24",
-   "Sharpe 2000–14",
+   "Sharpe to 2014",
    "Sharpe test",
    "Sharpe 2021–24"
   ],
@@ -689,21 +689,21 @@
   "rows": [
    [
     "ε-greedy Q, 18 states + mirror, exploration decay x0.2",
-    "0.40",
-    "0.32",
-    "0.66"
+    "-0.07",
+    "0.43",
+    "0.70"
    ],
    [
     "ε-greedy Q, 18 states + mirror (base decay)",
     "0.07",
-    "0.28",
+    "0.39",
     "0.75"
    ],
    [
     "ε-greedy Q, 18 states + mirror, exploration decay x50",
-    "-0.01",
-    "0.22",
-    "0.66"
+    "0.15",
+    "0.31",
+    "0.69"
    ]
   ]
  },
@@ -1188,10 +1188,10 @@
    ],
    [
     "Feedforward network (forecast)",
+    "-0.21",
     "-0.36",
-    "-0.52",
-    "0.37",
-    "0.24"
+    "0.48",
+    "0.18"
    ],
    [
     "Network trained on Sharpe ratio + mirror, no curve inputs",

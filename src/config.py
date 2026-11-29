@@ -13,6 +13,7 @@ COUNTRIES = ["US", "DE", "UK"]
 # Sample
 START = "1990-01-31"          # first month-end used for signals/returns
 VINTAGE_START = "1987-12-31"  # vintages needed 24m before START for YoY-of-YoY changes
+END_DATE = "2026-10-31"       # last month-end in the panel; fixed so that a re-run reproduces the reported numbers
 
 # Evaluation splits (see proposal Section 7)
 TRAIN_END = "2014-12-31"      # training + walk-forward validation up to here

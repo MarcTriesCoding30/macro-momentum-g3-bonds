@@ -9,21 +9,32 @@ carry and trend, what do they actually learn?
 | --- | --- |
 | Proposal | `Proposal_Macro_Momentum_G3_Bonds.docx` |
 | Written report (draft, ~16 pages) | `Report_Macro_Momentum_G3_Bonds.docx` |
-| Presentation (13 slides, speaker notes) | `Presentation_Macro_Momentum_G3_Bonds.pptx` |
+| Presentation (18 slides + 4 backup, speaker notes) | `Presentation_Macro_Momentum_G3_Bonds.pptx` |
 | Results tables | `results/*.csv` |
 | Figures | `results/figures/*.png` |
 
 ## Quick start
 
+Run from the `Project/` folder (works the same in bash, zsh and Windows PowerShell):
+
 ```bash
 pip install -r requirements.txt
 python run_all.py                     # data -> panel -> all layers -> extensions -> figures (~45 min)
-python3 report/export_tables.py       # tables for the report
-cd report && npm install && cd ..     # once: installs the docx package
+python report/export_tables.py        # tables for the report
+npm install --prefix report           # once: installs the docx and pptxgenjs packages
 node report/build_report.js           # rebuilds Report_Macro_Momentum_G3_Bonds.docx
-python3 report/export_deck_data.py
-NODE_PATH=report/node_modules node report/build_deck.js   # rebuilds the presentation
+python report/export_deck_data.py
+node report/build_deck.js             # rebuilds the presentation
 ```
+
+The deck's theme colours are written by an optional helper: set `APPLY_THEME` to the path of the
+pptx skill's `apply_theme.js` and `NODE_PATH` to `report/node_modules`. Without them the deck is
+built the same, with default theme colours.
+
+The panel ends at `END_DATE` in `src/config.py` (October 2026), so a re-run reproduces the numbers
+below. Raw downloads are cached in `data/raw/`; deleting them re-downloads today's data, and revised
+history can then differ slightly. `python run_all.py --skip-dl` skips the deep-learning layer and
+reuses the existing `results/layer2_*.csv`.
 
 ## Layout
 
@@ -75,23 +86,31 @@ Germany and the UK use the latest data lagged by the publication delay (industri
   are realised before the test year (Lecture 10). There is no shuffled CV; tuning uses the last 20%
   of each training window.
 - Validation period 2000–2014, used for every model choice. Test period 2015–2026, reported
-  separately, with 2021–24 as the regime of interest.
+  separately, with 2021–24 as the regime of interest. The forecasting models need 10 years of
+  training data, so their validation window is shorter (see the note under the results table).
 - Benchmark forecast: the expanding historical mean. Metric: out-of-sample R² (Lecture 2).
 - Positions target 10% annual risk per country. Forecasts go through the Lecture 5
   turnover-penalised rule. Costs are 2 bp per unit of notional traded.
 
 ## Main results (real-time data, Sharpe ratios net of 2 bp)
 
-| Strategy | Validation 2000–14 | Test 2015+ | 2021–24 |
-| --- | --- | --- | --- |
-| Macro momentum (12m), real-time | −0.33 | 0.26 | 0.17 |
-| Macro momentum (12m), revised data (counterfactual) | – | 0.46 | 0.74 |
-| Macro momentum (3m), real-time | – | 0.61 | 0.83 |
-| Macro + carry + trend | 0.17 | 0.38 | 0.76 |
-| Feedforward network (best R², 0.39%) | 0.18 | 0.05 | 0.55 |
-| LSTM (raw sequences) | −0.16 | −0.08 | −0.35 |
-| RL, validation-selected (tabular planner v1) | 0.61 | 0.17 | −0.21 |
-| Always long | 0.71 | −0.20 | −0.96 |
+| Strategy | Validation 2000–14 ¹ | Common window 2006–14 ² | Test 2015+ | 2021–24 |
+| --- | --- | --- | --- | --- |
+| Macro momentum (12m), real-time | −0.32 | −0.23 | 0.26 | 0.17 |
+| Macro momentum (12m), revised data (counterfactual) | −0.27 | −0.13 | 0.46 | 0.74 |
+| Macro momentum (3m), real-time | −0.40 | −0.14 | 0.61 | 0.83 |
+| Macro + carry + trend | 0.17 | 0.32 | 0.38 | 0.76 |
+| Feedforward network (best R², 0.39%) | 0.18 (Dec 2004–14) | 0.17 | 0.05 | 0.55 |
+| LSTM (raw sequences) | −0.16 (Dec 2005–14) | −0.15 | −0.08 | −0.35 |
+| RL, validation-selected (tabular planner v1) | 0.61 | 0.80 | 0.17 | −0.21 |
+| Always long | 0.71 | 0.67 | −0.20 | −0.96 |
+
+¹ The window each row was validated on. Signal strategies and RL agents trade from January 2000
+(180 months). The forecasting models first need 10 years of training data (forecasts from 2003; the
+LSTM from 2004) and then 24 months of their own forecasts to standardise them, so they trade only from
+December 2004 (121 months; LSTM December 2005, 109 months).
+² The same 108 months (January 2006 to December 2014) for every row, so the rows are comparable. Not
+used for any model choice.
 
 - **Real-time data are the first-order issue.** Revised data would have quadrupled the 2021–24
   macro result (0.74 vs 0.17; Germany + UK 0.90 vs 0.15).
@@ -107,9 +126,9 @@ Germany and the UK use the latest data lagged by the publication delay (industri
 - **What the models learned.** In 1993–2014 the only reliable pattern is the drift (intercept t = 2.8);
   macro momentum has a negative coefficient in training and a positive one after 2015
   (`results/ext_stability.csv`). All eight trained models load negatively on macro momentum
-  (−0.24 to −0.68; `results/ext_position_loadings.csv`). The signal average estimates nothing.
+  (−0.21 to −0.68; `results/ext_position_loadings.csv`). The signal average estimates nothing.
 - **Sharpe-trained network.** Outputs positions and is traded as such. Long 98% of months: 0.75 in
-  2000–14, −0.12 after 2015. Mirroring barely helps (still about 90% long) because the yield-level
+  Dec 2004–2014, −0.12 after 2015. Mirroring barely helps (still about 90% long) because the yield-level
   input reveals the regime; without the yield-curve inputs the bias disappears (51% long) and so
   does the performance (−0.35).
 - **Simulation lab** (`results/lab_*.csv`). With a stable known signal the deep Q-network captures

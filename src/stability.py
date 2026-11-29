@@ -14,6 +14,7 @@ import statsmodels.api as sm
 
 from .config import RESULTS, TEST_START, REGIME_START, REGIME_END
 from .evaluation import load_features, strategy_returns, portfolio
+from .extensions import forecast_positions
 
 X = ["macro", "z_carry", "z_trend"]
 
@@ -42,8 +43,12 @@ def position_loadings(f):
         pos[k] = m3[k].values
     l2 = pd.read_csv(RESULTS / "layer2_predictions.csv", parse_dates=["date"])
     m2 = f[["date", "country"]].merge(l2, on=["date", "country"], how="left")
-    for k in ["MLP signals", "MLP trained on Sharpe ratio + mirror, no curve inputs"]:
-        pos[k] = m2[k].values
+    # the forecasting network outputs a return forecast: use the positions actually traded
+    # (Lecture 5 rule on the standardised forecast), as in every other table
+    pos["MLP signals"] = forecast_positions(f, pd.Series(m2["MLP signals"].values, index=f.index)).values
+    # the Sharpe-trained network outputs positions directly
+    k = "MLP trained on Sharpe ratio + mirror, no curve inputs"
+    pos[k] = m2[k].values
     def fit(g):
         z = (g["p"] - g["p"].mean()) / g["p"].std()
         return sm.OLS(z, sm.add_constant(g[X])).fit()

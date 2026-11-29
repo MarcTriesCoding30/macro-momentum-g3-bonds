@@ -17,7 +17,7 @@ import time
 
 import pandas as pd
 
-from .config import RAW, US_VINTAGE_SERIES, SHORT_RATE, VINTAGE_START
+from .config import RAW, US_VINTAGE_SERIES, SHORT_RATE, VINTAGE_START, END_DATE
 
 
 
@@ -57,7 +57,7 @@ def alfred_vintages(series, start=VINTAGE_START, end=None, batch=12):
     path = RAW / f"alfred_{series}.csv"
     if path.exists():
         return path
-    end = end or pd.Timestamp.today().normalize()
+    end = end or pd.Timestamp(END_DATE)
     month_ends = pd.date_range(start, end, freq="ME")
     frames = []
     for i in range(0, len(month_ends), batch):
@@ -121,7 +121,7 @@ def oecd_revisions(countries=("DEU", "GBR"), measures=("PRVM", "CP"), start_year
     if path.exists():
         return path
     frames = []
-    this_year = pd.Timestamp.today().year
+    this_year = pd.Timestamp(END_DATE).year
     for y in range(start_year, this_year + 1):
         eds = "+".join(f"{y}{m:02d}" for m in range(1, 13))
         key = f"{'+'.join(countries)}.M.{'+'.join(measures)}...{eds}"

@@ -24,7 +24,7 @@ import numpy as np
 import openpyxl
 import pandas as pd
 
-from .config import RAW, PROCESSED, PUB_LAG, SHORT_RATE, START
+from .config import RAW, PROCESSED, PUB_LAG, SHORT_RATE, START, END_DATE
 
 H = 1 / 12  # one month in years
 
@@ -247,7 +247,7 @@ def build():
     rows = []
     for c in ["US", "DE", "UK"]:
         rf = read_fred(SHORT_RATE[c]) / 100
-        last_complete = pd.Timestamp.today().normalize() - pd.offsets.MonthEnd(1)
+        last_complete = pd.Timestamp(END_DATE)
         df = returns_and_carry(curves[c].loc[:last_complete], rf)
         df["trend"] = df["rx"].rolling(12).sum()
         df["vol"] = df["rx"].rolling(36, min_periods=24).std()
@@ -258,7 +258,7 @@ def build():
     panel = pd.concat(rows)
     panel.index.name = "date"
     panel = panel.reset_index()
-    last_complete = pd.Timestamp.today().normalize() - pd.offsets.MonthEnd(1)
+    last_complete = pd.Timestamp(END_DATE)
     panel = panel[(panel["date"] >= START) & (panel["date"] <= last_complete)]
     cols = ["date", "country", "rx", "rx_next", "carry", "trend", "vol", "y10", "slope", "rf",
             "g_mom12", "g_mom3", "pi_mom12", "pi_mom3", "pay_mom12", "g_yoy", "pi_yoy", "realtime",

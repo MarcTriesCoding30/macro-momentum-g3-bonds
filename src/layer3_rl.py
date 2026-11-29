@@ -128,12 +128,14 @@ def q_learning_full_info(train, design="m18", mirror=True, lam=0.0, epochs=100, 
 
 
 def q_learning(train, design="m18", mirror=False, lam=0.0, epochs=300, gamma=0.95,
-               beta=None, cost_bp=COST_BP, alpha=None, seed=0, **_):
+               beta=None, decay_mult=1.0, cost_bp=COST_BP, alpha=None, seed=0, **_):
     rng = np.random.default_rng(seed)
     eps_data = episodes(train, design, mirror)
     NM = N_STATES[design]
     n_steps = epochs * sum(len(e[0]) for e in eps_data)
-    beta = beta if beta is not None else 5.0 / n_steps   # exploration ends near exp(-5)
+    # base decay: exploration ends near exp(-5) whatever the size of the training window;
+    # decay_mult scales that rate (x0.2 = explore 5 times longer), so the multiplier is exact in every refit
+    beta = beta if beta is not None else decay_mult * 5.0 / n_steps
     Q = np.zeros((NM, NA, NA))          # Q[m, position_index, action]
     N = np.zeros((NM, NA, NA))
     t = 0
@@ -354,7 +356,7 @@ def evaluate(f, pos, label):
     s = port["net"]
     val = perf(s[s.index < TEST_START])
     return {"label": label, "val_sharpe_2000_14": val.get("sharpe", np.nan),
-            "avg_pos": pos.mean(), "share_long": (pos > 0).mean(),
+            "avg_pos": pos.mean(), "share_long": pos.dropna().gt(0).mean(),   # traded months only
             "turnover": port["dnot"].mean()}, period_table(port, label)
 
 
@@ -411,9 +413,8 @@ def main():
     # --- over-pruning diagnostic (epsilon-greedy agent) and cost sensitivity (chosen agent)
     sm = pd.DataFrame(summary)
     for mult in [0.2, 50]:
-        n_steps = 300 * 6 * 200
         lab = f"Q: 18 states + mirror | exploration decay x{mult}"
-        pos = deploy(f, "q", beta=mult * 5.0 / n_steps, design="m18", mirror=True)
+        pos = deploy(f, "q", decay_mult=mult, design="m18", mirror=True)
         s, t = evaluate(f, pos, lab)
         summary.append(s); rows += t
     rl = sm[sm["label"].str.match(r"^(Q|Plan|DQN)")]

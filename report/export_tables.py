@@ -96,8 +96,8 @@ for k, lab in order:
         continue
     rows.append([lab, f2(r2p.loc[k, "2000-2014"]), f2(r2p.loc[k, "test 2015+"]), f2(r2p.loc[k, "2021-24"]),
                  f2(pp.loc[k, "pre-test"]), f2(pp.loc[k, "test 2015+"]), f2(pp.loc[k, "2021-24"])])
-tables["forecast"] = {"header": ["Model", "R² 2000–14", "R² test", "R² 2021–24",
-                                 "Sharpe 2000–14", "Sharpe test", "Sharpe 2021–24"], "rows": rows}
+tables["forecast"] = {"header": ["Model", "R² to 2014", "R² test", "R² 2021–24",
+                                 "Sharpe to 2014", "Sharpe test", "Sharpe 2021–24"], "rows": rows}
 
 # T6 complexity
 cx = pd.read_csv(R / "ext_complexity.csv")

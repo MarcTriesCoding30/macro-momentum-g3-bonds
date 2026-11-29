@@ -3,7 +3,7 @@
     python run_all.py            # everything (~45 min on a laptop: Layer 2 and Layer 3 dominate)
     python run_all.py --skip-dl  # skip the deep-learning forecasting layer
 
-Then rebuild the report:  python3 report/export_tables.py && node report/build_report.js
+Then rebuild the report and deck: see the Quick start in README.md
 """
 import sys
 
@@ -19,6 +19,9 @@ if __name__ == "__main__":
         from src import layer2_deep, layer2_utility
         layer2_deep.main()
         layer2_utility.main()       # network trained on the Sharpe ratio (with/without mirror)
+    else:
+        print("WARNING: --skip-dl reuses the existing results/layer2_*.csv files. They were NOT rebuilt from\n"
+              "         the panel just built; extensions, stability and figures will read them as they are.")
     layer3_rl.main()
     sign_restriction.main()        # economic sign restrictions (Campbell-Thompson); before the variant count
     extensions.main()
