@@ -189,8 +189,9 @@ def fig_lab():
         orc = g["oracle Sharpe"].iloc[0]
         ax.axhline(orc, color=INK2, lw=1, ls="--")
         ax.text(26, orc, " ideal", va="bottom", fontsize=8.5, color=INK2)
-        ax.axvline(75, color=GRID, lw=6, zorder=0)
-        ax.text(75, 0.02, "our data", transform=ax.get_xaxis_transform(), ha="center", fontsize=8, color=INK2)
+        # real training windows grow from about 12 asset-years (2000 refit) to about 90 (2026)
+        ax.axvspan(20, 90, color=GRID, alpha=0.55, zorder=0, lw=0)
+        ax.text(42, 0.1, "our data (12–90)", transform=ax.get_xaxis_transform(), ha="center", fontsize=8, color=INK2)
         for i, a in enumerate(order):
             m = g[g["agent"] == a].groupby("training asset-years")["test Sharpe"].mean()
             if len(m):
@@ -198,6 +199,7 @@ def fig_lab():
         ax.set_xscale("log")
         ax.set_xticks([25, 75, 250, 750])
         ax.set_xticklabels(["25", "75", "250", "750"])
+        ax.set_xlim(20, 900)
         ax.minorticks_off()
         ax.set_title(f"True Sharpe {sr:g}", fontsize=10.5)
         ax.set_xlabel("Training data, asset-years")

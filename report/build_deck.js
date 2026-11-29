@@ -119,10 +119,10 @@ source(s, 'Sharpe ratio = annual return ÷ annual volatility; 0.3–0.5 is respe
 
 // ---------------------------------------------------------------- 2 answer first
 s = slide('CONTENT', 'The answer up front: the models learned the regime, not the signal',
-  'Three headline numbers. One: built from revised data, macro momentum earned a Sharpe ratio of 0.74 in 2021 to 24; built from what investors actually saw, 0.17. Data matter more than models. Two: all eight models we trained, networks and RL agents, ended up betting against macro momentum, because it had the wrong sign in their training data. Three: the simple average of macro, carry and trend, which estimates nothing, earned 0.38 in the test period and was the best strategy after costs.');
+  'Three headline numbers. One: built from revised data, macro momentum earned a Sharpe ratio of 0.74 in 2021 to 24; built from what investors actually saw, 0.17. Data matter more than models. Two: all eight models we examined, networks and RL agents, ended up betting against macro momentum, because it had the wrong sign in their training data. Three: the simple average of macro, carry and trend, which estimates nothing, earned 0.38 in the test period and beat every trained model after costs.');
 stat(s, 0.5, 1.35, 2.85, '0.74 → 0.17', 'Macro momentum Sharpe 2021–24: revised data vs the data investors actually had', C.accent3);
-stat(s, 3.575, 1.35, 2.85, '8 of 8', 'Trained models that bet against macro momentum, just before it started to work', C.accent4);
-stat(s, 6.65, 1.35, 2.85, '0.38', 'Test Sharpe of the simple macro + carry + trend average: the best after costs', C.accent2);
+stat(s, 3.575, 1.35, 2.85, '8 of 8', 'Models examined that bet against macro momentum, just before it started to work', C.accent4);
+stat(s, 6.65, 1.35, 2.85, '0.38', 'Test Sharpe of the simple macro + carry + trend average: ahead of every trained model after costs', C.accent2);
 bullets(s, [
   'In the training data the only reliable pattern was “bonds go up” (t = 2.8), and unconstrained models learned exactly that',
   'Mirrored training removes that bias, unless an input such as the yield level reveals the regime',
@@ -132,7 +132,7 @@ bullets(s, [
 // ---------------------------------------------------------------- 3 design
 section('Design');
 s = slide('CONTENT', 'Three layers on one panel: 3 countries × 442 months',
-  'Data are all free: ALFRED vintages for the US, Eurostat, Bundesbank and ONS for Germany and the UK, central-bank zero curves for returns. We build synthetic 10-year excess returns, carry and trend. Then three layers of increasing complexity, all evaluated the same way.');
+  'Data are all free: ALFRED vintages for the US, OECD real-time editions for Germany and the UK, central-bank zero curves for returns. We build synthetic 10-year excess returns, carry and trend. Then three layers of increasing complexity, all evaluated the same way.');
 const layers = [
   ['1', 'Linear', 'Signals, spanning tests, OLS and Ridge forecasts, Lecture 5 turnover rule', C.accent4],
   ['2', 'Deep learning', 'Feedforward net, LSTM on raw real-time sequences, a network trained directly on the Sharpe ratio', C.accent1],
@@ -154,7 +154,7 @@ s.addText([
 ], { x: 0.5, y: 1.3, w: 3.8, h: 3.6, fontSize: 13, color: C.text1, valign: 'top', paraSpaceAfter: 6, isTextBox: true, objectName: 'data list' });
 
 // ---------------------------------------------------------------- 4 protocol
-s = slide('CONTENT', 'One evaluation protocol: no look-ahead, untouched test period',
+s = slide('CONTENT', 'One evaluation protocol: no look-ahead, test period not used for selection',
   'Every model is refitted every January on data up to the previous month, so all training targets are realised before the test year. All z-scores use expanding windows. Every model choice is made on 2000-2014; 2015 onward is the test period, and 2021-24 is the regime of interest. Costs of 2 bp per unit of notional.');
 const tl = [[1990, 'Data start'], [2000, 'Out-of-sample'], [2015, 'Test period'], [2021, 'Inflation regime'], [2026, 'Oct 2026']];
 const X = yr => 0.7 + (yr - 1990) / 36 * 8.6;
@@ -169,7 +169,7 @@ tl.forEach(([yr, lab]) => {
   s.addText(lab, { x: X(yr) - 0.6, y: 2.8, w: 1.2, h: 0.25, align: 'center', fontSize: 10, color: HEX.slate, isTextBox: true, margin: 0 });
 });
 const rules = [['Walk-forward', 'Refit each January on rows up to the previous month (Lecture 10)'],
-  ['Real-time', 'Expanding z-scores; US vintages; DE/UK checked against vintages (Lecture 2)'],
+  ['Real-time', 'Expanding z-scores; US ALFRED vintages; DE/UK OECD editions (Lecture 2)'],
   ['Metrics', 'R² vs historical mean; net Sharpe; HAC t; turnover (Lectures 2 and 5)']];
 rules.forEach(([h, t], i) => {
   const x = 0.5 + i * 3.05;
@@ -218,7 +218,7 @@ source(s, 'Lecture 2: a backtest becomes fiction when it uses information unavai
 // ---------------------------------------------------------------- 8 deep learning
 section('Layer 2');
 s = slide('CONTENT', 'Deep learning improved accuracy, not portfolios',
-  'The feedforward network has the best out-of-sample R squared, 0.39 percent in the test period, but its test Sharpe is only 0.05. Lecture 13 warns that a better forecast need not make more money, so we also trained the network directly on the Sharpe ratio. It simply went long, in 99 percent of test-period months: great until 2014, losses after. Mirrored training barely helped, it was still long 89 percent of the time, because the yield-level input tells the network it is in the bull market. Without the yield-curve inputs the long bias disappears, and so does the performance.');
+  'The feedforward network has the best out-of-sample R squared of the forecasting models, 0.39 percent in the test period, but its test Sharpe is only 0.05. Lecture 13 warns that a better forecast need not make more money, so we also trained the network directly on the Sharpe ratio. It simply went long, in 99 percent of test-period months: great until 2014, losses after. Mirrored training barely helped, it was still long 89 percent of the time, because the yield-level input tells the network it is in the bull market. Without the yield-curve inputs the long bias disappears, and so does the performance.');
 const rowsDL = [['Model', 'R² test, %', 'Sharpe 2005–14', 'Sharpe test', 'Months long'],
   ['Feedforward network', '0.39', '0.18', '0.05', '–'], ['LSTM on raw sequences', '−0.01', '−0.16', '−0.08', '–'],
   ['Network trained on Sharpe', '–', '0.75', '−0.12', '99%'], ['… + mirrored training', '–', '0.66', '−0.15', '89%'],
@@ -232,8 +232,8 @@ source(s, 'R² vs the historical mean. Months long: share of test months held lo
 // ---------------------------------------------------------------- 10 RL diagnosis
 section('Layer 3');
 s = slide('CONTENT', 'Naive RL learned the bond bull market, not the signals',
-  'In training, the average bond return was strongly positive, 14 of 18 market states had positive means, and those state means had essentially zero correlation with the test period. The tabular agents learned to be long: betas of 0.44 to 0.64 to a long-only position. The over-pruning bias of Lecture 16 and the artificial stupidity of Lecture 17, in real data.');
-stat(s, 0.5, 1.35, 2.85, '+0.18', 'Average vol-scaled monthly bond return in training, 1990–2014', C.accent3);
+  'In training, the average bond return was strongly positive, 14 of 18 market states had positive means, and those state means had essentially zero correlation with the test period. The tabular agents learned to be long: betas of 0.44 to 0.64 to a long-only position. The cause is the sample, not too little exploration: the planner never explores and is the most long. Lecture 5 warns that trends and regime changes weaken historical evidence.');
+stat(s, 0.5, 1.35, 2.85, '+0.18', 'Average vol-scaled monthly bond return in training, 1996–2014', C.accent3);
 stat(s, 3.575, 1.35, 2.85, '14 / 18', 'Market states with a positive mean return in training', C.accent3);
 stat(s, 6.65, 1.35, 2.85, '0.44–0.64', 'Beta of the v1 tabular agents to simply being long bonds', C.accent3);
 s.addText([
@@ -244,8 +244,8 @@ s.addText([
 ], { x: 0.5, y: 3.15, w: 9.0, h: 1.95, fontSize: 14, color: C.text1, valign: 'top', paraSpaceAfter: 5, isTextBox: true, objectName: 'fixes list' });
 
 // ---------------------------------------------------------------- 11 RL results
-s = slide('CONTENT', 'Mirroring removes the long bias, but no agent beats the signal average',
-  'Each agent type in its first version and with mirrored training. Mirroring brings the average position to about zero for all three and improves all three in 2021 to 24, when the drift reversed: Q-learning from minus 0.51 to minus 0.09, the planner from minus 0.21 to plus 0.16, the deep Q-network from minus 0.34 to minus 0.18. But no agent comes close to the signal average. Across all 18 variants we tried, test Sharpe ratios range from minus 0.37 to 0.30, and our selection rule picked the first planner, which rides the drift.');
+s = slide('CONTENT', 'Mirroring removes the long bias, but no agent beats the signal average in the test period',
+  'Each agent type in its first version and with mirrored training. Mirroring brings the average position to about zero for all three and improves all three in 2021 to 24, when the drift reversed: Q-learning from minus 0.51 to minus 0.09, the planner from minus 0.21 to plus 0.16, the deep Q-network from minus 0.34 to minus 0.18. But over the test period no agent beats the signal average: the best of 18 reaches 0.30 against 0.38. Across all 18 variants we tried, test Sharpe ratios range from minus 0.37 to 0.30, and our selection rule picked the first planner, which rides the drift.');
 s.addChart(pres.charts.BAR, [
   { name: 'Test 2015+', labels: D.rl.labels, values: D.rl.test },
   { name: '2021–24', labels: D.rl.labels, values: D.rl.r2124 },
@@ -256,7 +256,7 @@ source(s, 'Net Sharpe ratios, 2 bp. All 18 variants: test −0.37 to 0.30; 2021�
 
 // ---------------------------------------------------------------- 11b simulation lab
 s = slide('CONTENT', 'Simulation lab: with a stable signal, the agents learn',
-  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train the same agents. With a stable relationship they work: with the amount of data we have, the deep Q-network captures about 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents are less reliable for weak signals. The network trained on the Sharpe ratio also learns the signal in most simulated samples: 14 of 16 at a true Sharpe of 0.4. When it fails, the signal happened not to work in the last fifth of the sample, which it uses to decide when to stop training. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
+  'Are the agents badly built? Like the Dou-Goldstein-Ji simulations in Lectures 17 and 18, we simulate bond markets where we know the true signal and train simplified one-signal versions of the same agents. With a stable relationship they work: with 75 asset-years, the upper end of our data, the deep Q-network captures about 75 to 85 percent of the ideal Sharpe ratio at every signal strength, even one as weak as ours. The tabular agents are less reliable for weak signals. The network trained on the Sharpe ratio also learns the signal in most simulated samples: 14 of 16 at a true Sharpe of 0.4. When it fails, the signal happened not to work in the last fifth of the sample, which it uses to decide when to stop training. So the algorithms are not the bottleneck on real data: the stability of the relationship is.');
 s.addImage({ path: FIG('fig7_rl_lab.png'), x: 0.5, y: 1.2, w: 6.2, h: 2.73, altText: 'Simulation lab: agent Sharpe ratios against training data for true Sharpe 0.2, 0.4 and 0.8', objectName: 'lab figure' });
 stat(s, 6.9, 1.2, 2.6, '75–85%', 'Share of the ideal Sharpe the deep Q-network captures with our amount of data', C.accent2);
 s.addText('A simple regression finds the signal with any amount of data. The Sharpe-trained network learns it in 14 of 16 simulated samples (10 of 16 for the weakest signal). The tabular agents are erratic for the weak signal.', { x: 6.9, y: 2.95, w: 2.6, h: 2.0, fontSize: 12, color: C.text1, isTextBox: true, margin: 0, valign: 'top' });
@@ -276,7 +276,7 @@ bullets(s, [
 
 // ---------------------------------------------------------------- 11a what the models learned
 s = slide('CONTENT', 'What the models learned: bet against macro momentum',
-  'Why do the agents fail? Look at what the training data contained. Regressing next month\u2019s return on the three signals for 1993 to 2014, the only statistically reliable number is the intercept: bonds went up, t of 2.8. Macro momentum has a negative coefficient before 2015 and a positive one after. So every model we trained, tabular or neural, forecasting or RL, mirrored or not, puts a negative weight on macro momentum. The signal average cannot make this mistake because it estimates nothing: its signs come from economics. Honest caveat: none of these coefficients is significant, so this describes what the models learned, not a proven change in the world.');
+  'Why do the agents fail? Look at what the training data contained. Regressing next month\u2019s return on the three signals for 1993 to 2014, the only statistically reliable number is the intercept: bonds went up, t of 2.8. Macro momentum has a negative coefficient before 2015 and a positive one after. So all eight models shown here, tabular or neural, forecasting or RL, mirrored or not, puts a negative weight on macro momentum. The signal average cannot make this mistake because it estimates nothing: its signs come from economics. Honest caveat: none of these coefficients is significant, so this describes what the models learned, not a proven change in the world.');
 s.addChart(pres.charts.BAR, [{ name: 'Weight on macro momentum', labels: D.loadings.labels, values: D.loadings.macro }],
   { x: 0.5, y: 1.2, w: 5.0, h: 3.95, barDir: 'bar', ...AX, chartColors: [HEX.steel], showLegend: false, showValue: true, dataLabelPosition: 'outEnd',
     dataLabelFormatCode: '0.00', valAxisLabelFormatCode: '0.0', catAxisOrientation: 'maxMin', catAxisLabelPos: 'low',
@@ -284,8 +284,8 @@ s.addChart(pres.charts.BAR, [{ name: 'Weight on macro momentum', labels: D.loadi
 const rowsST = [['Coefficient (t)', '1993–2014', '2015+'], ['Average return', '0.16 (2.8)', '−0.02 (−0.2)'], ['Macro momentum', '−0.05 (−1.0)', '0.10 (1.1)'], ['Carry', '0.05 (1.0)', '0.08 (1.0)'], ['Trend', '0.02 (0.3)', '0.01 (0.1)']];
 s.addTable(rowsST.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0, fill: { color: i === 0 ? HEX.mist : HEX.white }, color: HEX.ink, align: j === 0 ? 'left' : 'center', fontSize: 12 } }))),
   { x: 5.7, y: 1.35, w: 3.8, colW: [1.5, 1.15, 1.15], rowH: 0.38, border: { type: 'solid', pt: 0.5, color: HEX.grid }, objectName: 'stability table' });
-s.addText('In training, the only reliable pattern was the drift. Macro momentum had the wrong sign, so every model learned to bet against it, in the test period too. Caveat: the signal coefficients are not significant, and all models share one sample.', { x: 5.7, y: 3.6, w: 3.8, h: 1.4, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: 'stability takeaway' });
-source(s, 'Regression of standardised out-of-sample positions on the three signals, from 2000.');
+s.addText('In training, the only reliable pattern was the drift. Macro momentum had the wrong sign, so all eight models shown learned to bet against it, in the test period too. Caveat: the signal coefficients are not significant, and all models share one sample.', { x: 5.7, y: 3.6, w: 3.8, h: 1.4, fontSize: 13, color: C.text1, isTextBox: true, margin: 0, valign: 'top', objectName: 'stability takeaway' });
+source(s, 'Chart: each model\u2019s standardised positions regressed on the three signals. Table: next-month returns regressed on the signals.');
 
 // ---------------------------------------------------------------- 11d remedy: sign restriction
 s = slide('CONTENT', 'A remedy: let the data choose the size, not the sign',
@@ -302,7 +302,7 @@ source(s, 'Non-negative least squares on macro momentum, carry and trend; specif
 
 // ---------------------------------------------------------------- 12 robustness
 section('Close');
-s = slide('CONTENT', 'Why nothing is significant: twelve years cannot detect a Sharpe of 0.4',
+s = slide('CONTENT', 'Why nothing clears the bar: twelve years cannot detect a Sharpe of 0.4',
   'Power analysis from Lecture 2. A strategy with a true Sharpe of 0.4 would be detected in our 12-year test period only 39 percent of the time, 4 percent after correcting for the 63 variants we tested; 80 percent power needs 39 years. Even the look-ahead effect, 5.4 percent a year in 2021-24, has a t of only 1.34. Costs barely move the simple signals.');
 stat(s, 0.5, 1.35, 2.85, '39%', 'Power to detect a true Sharpe of 0.4 in the test period (4% after correction)', C.accent4);
 stat(s, 3.575, 1.35, 2.85, '39 years', 'Needed for 80% power at a Sharpe of 0.4 (about 100 after correction)', C.accent4);
@@ -341,11 +341,11 @@ s = tableSlide('Backup: the RL problem and the three agents',
    ['State', 'Macro tercile × trend sign × carry tercile (18) × current position (5)'],
    ['Action', 'Target position in {−1, −½, 0, ½, 1}, scaled to 10% annual risk'],
    ['Reward', 'Position × next-month excess return − 2 bp × notional traded (− optional risk penalty)'],
-   ['Q-learning', 'ε-greedy, ε(t) = exp(−βt), visit-count learning rate (Lecture 16)'],
-   ['Planner', 'Estimated transition matrix + shrunk mean returns, value iteration (Lectures 16, 18)'],
+   ['Q-learning', 'ε-greedy, ε(t) = exp(−βt), (Lecture 16); visit-count learning rate'],
+   ['Planner', 'Estimated transition matrix + shrunk mean returns, value iteration (model-based planning, Lecture 16)'],
    ['DQN', 'Neural Q-function on continuous signals, frozen target network, early stopping'],
-   ['Mirror', 'Adds a sign-flipped copy of history so the 1990–2014 drift cannot be learned'],
-   ['Selection', 'Highest 2000–2014 Sharpe among 18 variants; 2015+ untouched']], [2.0, 7.0], 13);
+   ['Mirror', 'Adds a sign-flipped copy of history so the pre-2015 drift cannot be learned'],
+   ['Selection', 'Highest 2000–2014 Sharpe among 18 variants; 2015+ not used']], [2.0, 7.0], 13);
 s = tableSlide('Backup: the real-time data and the returns are validated',
   'Use if asked whether the data are right. Our OECD-edition signals match independent ALFRED copies of the same vintages at 0.99 to 1.00. Synthetic 10-year zero returns match returns built from official month-end 10-year yields at 0.98 to 0.99. Germany only has monthly-average yields, which blur returns; the UK shows the same 0.68 with averages and 0.99 with month-end data.',
   [['Check', 'Series compared', 'Correlation'],

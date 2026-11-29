@@ -68,10 +68,10 @@ NM = [("Q v1: 18 states", "Tabular Q-learning"), ("Q: 18 states + mirror", "Tabu
       ("Plan v1: 18 states", "Planner"), ("Plan: 18 states + mirror", "Planner + mirror"),
       ("DQN: no mirror", "Deep Q-network"), ("DQN: continuous signals + mirror", "Deep Q-network + mirror"),
       ("MLP signals", "Forecasting network"),
-      ("MLP trained on Sharpe ratio + mirror, no curve inputs", "Sharpe-trained network")]
+      ("MLP trained on Sharpe ratio + mirror, no curve inputs", "Sharpe net (mirror, no curve)")]
 pl = pl.set_index("model")
 out["loadings"] = {"labels": ["Signal average"] + [b for _, b in NM],
-                   "macro": [0.33] + [round(float(pl.loc[a, "macro"]), 2) for a, _ in NM]}
+                   "macro": [round(float(pl.loc["Signal average", "macro"]), 2)] + [round(float(pl.loc[a, "macro"]), 2) for a, _ in NM]}
 
 (Path(__file__).parent / "deck_data.json").write_text(json.dumps(out, indent=1))
 print("wrote deck_data.json")

@@ -675,10 +675,10 @@
    "Deep Q-network",
    "Deep Q-network + mirror",
    "Forecasting network",
-   "Sharpe-trained network"
+   "Sharpe net (mirror, no curve)"
   ],
   "macro": [
-   0.33,
+   0.44,
    -0.24,
    -0.26,
    -0.27,

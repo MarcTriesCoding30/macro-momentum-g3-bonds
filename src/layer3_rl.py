@@ -11,9 +11,10 @@ The current position is part of the state and trading is costly, so actions chan
 states: a sequential problem, not a bandit (Lecture 16, slide 36).
 
 Diagnosis of the first version (see results/layer3_diagnosis.csv)
-  In 1990-2014 the average vol-scaled bond return was +0.18 per month. The tabular agent
-  learned that almost every state is 'long' (over-pruning of short actions, Lecture 16
-  slide 37; 'artificial stupidity', Lecture 17) and failed when the drift reversed after 2021.
+  In the training data (Nov 1995-2014) the average vol-scaled bond return was +0.18 per
+  month. The tabular agent learned that almost every state is 'long' (a property of the
+  sample: the planner, which never explores, is the most long) and failed when the drift
+  reversed after 2021.
   State-level mean returns in training were uncorrelated with the test period (18 states,
   7-114 observations each).
 
@@ -156,7 +157,7 @@ def q_learning(train, design="m18", mirror=False, lam=0.0, epochs=300, gamma=0.9
 
 
 # ======================================================================
-# agent 2: model-based planning by value iteration (Lectures 16 and 18)
+# agent 2: model-based planning by value iteration (Lecture 16, model-based RL)
 # ======================================================================
 def plan(train, design="m18", mirror=False, lam=0.0, gamma=0.95, cost_bp=COST_BP,
          shrink=24, tol=1e-8, **_):

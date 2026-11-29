@@ -6,7 +6,8 @@ Run:  python -m src.stability   ->  results/ext_stability.csv, results/ext_posit
     (standard errors clustered by month). A learner trained on 1993-2014 fits those coefficients.
 (2) What the trained models actually do: regression of each model's out-of-sample position on the
     three signals (all out-of-sample months, and the test period alone), plus each model's beta
-    to an always-long portfolio in 2000-2014. The signal average has loadings (1/3, 1/3, 1/3).
+    to an always-long portfolio in 2000-2014. The signal average is passed through the same
+    regression so that its row is in the same units (per standard deviation of position).
 """
 import numpy as np
 import pandas as pd
@@ -36,6 +37,8 @@ def by_period(f):
 
 def position_loadings(f):
     pos = {}
+    # benchmark: the fixed equal-weight average of the three signals, traded as clip(., -1, 1)
+    pos["Signal average"] = ((f["macro"] + f["z_carry"] + f["z_trend"]) / 3).clip(-1, 1).values
     l3 = pd.read_csv(RESULTS / "layer3_positions.csv", parse_dates=["date"])
     m3 = f[["date", "country"]].merge(l3, on=["date", "country"], how="left")
     for k in ["Q v1: 18 states", "Q: 18 states + mirror", "Plan v1: 18 states", "Plan: 18 states + mirror",

@@ -57,9 +57,14 @@ tables["spanning"] = {"header": ["Sample", "Alpha, % p.a.", "t(alpha), HAC", "Be
 rt = piv("layer1_realtime_vs_final.csv")
 rows = []
 for scope, lab in [("all", "All three countries"), ("US", "US"), ("DE+UK", "Germany + UK")]:
-    for kind in ["real-time vintages", "revised data"]:
+    kinds = [("real-time vintages", "real-time"), ("revised data, same delay", "revised, same delay"),
+             ("first release, one month earlier", "first release, one month earlier"),
+             ("revised data", "revised, one month earlier")]
+    if scope == "US":
+        kinds = [("real-time vintages", "real-time"), ("revised data", "revised")]
+    for kind, klab in kinds:
         k = f"{scope}: {kind}"
-        rows.append([f"{lab}: {kind}", f2(rt.loc[k, "pre-test"]), f2(rt.loc[k, "test 2015+"]),
+        rows.append([f"{lab}: {klab}", f2(rt.loc[k, "pre-test"]), f2(rt.loc[k, "test 2015+"]),
                      f2(rt.loc[k, "2021-24"]), f2(rt.loc[k, "full"])])
 tables["realtime"] = {"header": ["Macro-momentum (12m) signal built from", "1993\u20132014", "Test 2015+",
                                  "2021\u20132024", "Full sample"], "rows": rows}
@@ -238,7 +243,8 @@ NM = {"Q v1: 18 states": "Tabular Q-learning", "Q: 18 states + mirror": "Tabular
       "DQN: no mirror": "Deep Q-network", "DQN: continuous signals + mirror": "Deep Q-network + mirror",
       "MLP signals": "Feedforward network (forecast)",
       "MLP trained on Sharpe ratio + mirror, no curve inputs": "Network trained on Sharpe ratio + mirror, no curve inputs"}
-rows = [["Signal average (by construction)", "0.33", "0.33", "0.33", "0.33"]]
+sa = pl[pl["model"] == "Signal average"].iloc[0]
+rows = [["Signal average (fixed weights)", f2(sa["macro"]), f2(sa["macro_test_2015+"]), f2(sa["carry"]), f2(sa["trend"])]]
 rows += [[NM[r["model"]], f2(r["macro"]), f2(r["macro_test_2015+"]), f2(r["carry"]), f2(r["trend"])] for _, r in pl.iterrows() if r["model"] in NM]
 tables["loadings"] = {"header": ["Model", "Macro momentum", "Macro momentum, test period only", "Carry", "Trend"], "rows": rows}
 

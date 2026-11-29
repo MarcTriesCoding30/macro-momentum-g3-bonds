@@ -46,11 +46,67 @@ def spanning_tests(ports):
     return pd.DataFrame(out)
 
 
+def timing_variant_features(kind):
+    """German/UK macro momentum rebuilt from the OECD revisions database to separate the two
+    differences between the real-time signal and the 'revised data' counterfactual:
+      'same_delay'  latest edition (today's revised numbers) for exactly the reference months
+                    each real-time edition contained: differs from real time by revisions only
+      'first_fresh' first-release numbers one month earlier (edition t+1 used at month-end t):
+                    differs from real time by timing only. OECD editions lag national releases
+                    by about a month (industrial production 3 months old, CPI 2), so this
+                    approximates what investors following national releases had.
+    Months before the first edition (Feb 1999) keep the baseline values. US unchanged."""
+    import os
+    import tempfile
+    from .build_dataset import yoy
+    from .config import RAW, PROCESSED
+    d = pd.read_csv(RAW / "oecd_revisions_DEU_GBR.csv").dropna(subset=["OBS_VALUE"])
+    raw = pd.read_csv(PROCESSED / "panel.csv", parse_dates=["date"])
+    for c, iso in [("DE", "DEU"), ("UK", "GBR")]:
+        for stem, meas in [("g_mom", "PRVM"), ("pi_mom", "CP")]:
+            x = d[(d["REF_AREA"] == iso) & (d["MEASURE"] == meas)]
+            if meas == "PRVM":
+                x = x[x["ACTIVITY"] == "BTE"]
+            ed = {}
+            for e, g in x.groupby("EDITION"):
+                s = g.set_index(pd.PeriodIndex(g["TIME_PERIOD"], freq="M").to_timestamp("M"))["OBS_VALUE"].sort_index()
+                ed[e] = yoy(s[~s.index.duplicated()].asfreq("ME")).dropna()
+            eds = sorted(ed)
+            latest = ed[eds[-1]]
+            for h in (12, 3):                      # 12-month and 3-month momentum
+                out = {}
+                for i, e in enumerate(eds):
+                    v, y = pd.Period(str(e), "M").to_timestamp("M"), ed[e]
+                    if len(y) <= h:
+                        continue
+                    if kind == "same_delay":
+                        a, b = y.index[-1], y.index[-1 - h]
+                        if a in latest.index and b in latest.index:
+                            out[v] = latest[a] - latest[b]
+                    elif i + 1 < len(eds) and len(ed[eds[i + 1]]) > h:
+                        out[v] = ed[eds[i + 1]].iloc[-1] - ed[eds[i + 1]].iloc[-1 - h]
+                m = raw["country"] == c
+                mapped = raw.loc[m, "date"].map(pd.Series(out))
+                raw.loc[m, f"{stem}{h}"] = mapped.where(mapped.notna(), raw.loc[m, f"{stem}{h}"])
+    with tempfile.TemporaryDirectory() as t:
+        p = os.path.join(t, "panel.csv")
+        raw.to_csv(p, index=False)
+        return load_features(path=p)
+
+
+def realtime_variants():
+    """Feature sets for the real-time comparison (label -> features)."""
+    return [("real-time vintages", load_features()),
+            ("revised data, same delay", timing_variant_features("same_delay")),
+            ("first release, one month earlier", timing_variant_features("first_fresh")),
+            ("revised data", load_features(use_final_macro=True))]
+
+
 def realtime_vs_final():
-    """Macro-momentum signal built from real-time vintages (baseline) vs today's revised data."""
+    """Macro-momentum signal built from real-time vintages (baseline) vs today's revised data,
+    with two intermediate versions that separate revisions from publication timing."""
     rows = []
-    for label, final in [("real-time vintages", False), ("revised data", True)]:
-        f = load_features(use_final_macro=final)
+    for label, f in realtime_variants():
         for scope, mask in [("all", f["country"].notna()), ("US", f["country"] == "US"),
                             ("DE+UK", f["country"] != "US")]:
             g = f[mask]

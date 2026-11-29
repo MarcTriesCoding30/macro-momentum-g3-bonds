@@ -137,42 +137,70 @@
   ],
   "rows": [
    [
-    "All three countries: real-time vintages",
+    "All three countries: real-time",
     "-0.28",
     "0.26",
     "0.17",
     "-0.07"
    ],
    [
-    "All three countries: revised data",
+    "All three countries: revised, same delay",
+    "-0.23",
+    "0.14",
+    "0.09",
+    "-0.09"
+   ],
+   [
+    "All three countries: first release, one month earlier",
+    "-0.23",
+    "0.38",
+    "0.57",
+    "0.01"
+   ],
+   [
+    "All three countries: revised, one month earlier",
     "-0.24",
     "0.46",
     "0.74",
     "0.05"
    ],
    [
-    "US: real-time vintages",
+    "US: real-time",
     "-0.38",
     "0.26",
     "0.15",
     "-0.16"
    ],
    [
-    "US: revised data",
+    "US: revised",
     "-0.28",
     "0.31",
     "0.15",
     "-0.09"
    ],
    [
-    "Germany + UK: real-time vintages",
+    "Germany + UK: real-time",
     "-0.15",
     "0.21",
     "0.15",
     "-0.00"
    ],
    [
-    "Germany + UK: revised data",
+    "Germany + UK: revised, same delay",
+    "-0.06",
+    "0.04",
+    "0.04",
+    "-0.01"
+   ],
+   [
+    "Germany + UK: first release, one month earlier",
+    "-0.09",
+    "0.38",
+    "0.68",
+    "0.10"
+   ],
+   [
+    "Germany + UK: revised, one month earlier",
     "-0.12",
     "0.45",
     "0.90",
@@ -1010,6 +1038,42 @@
     "48",
     "5.41",
     "1.34"
+   ],
+   [
+    "full 1993-2026",
+    "406",
+    "-0.04",
+    "-0.12"
+   ],
+   [
+    "test 2015+",
+    "141",
+    "-0.75",
+    "-1.53"
+   ],
+   [
+    "2021-24",
+    "48",
+    "-0.73",
+    "-0.60"
+   ],
+   [
+    "full 1993-2026",
+    "406",
+    "0.43",
+    "0.99"
+   ],
+   [
+    "test 2015+",
+    "141",
+    "0.85",
+    "0.71"
+   ],
+   [
+    "2021-24",
+    "48",
+    "3.89",
+    "1.22"
    ]
   ]
  },
@@ -1138,11 +1202,11 @@
   ],
   "rows": [
    [
-    "Signal average (by construction)",
-    "0.33",
-    "0.33",
-    "0.33",
-    "0.33"
+    "Signal average (fixed weights)",
+    "0.44",
+    "0.45",
+    "0.50",
+    "0.51"
    ],
    [
     "Tabular Q-learning",

@@ -8,7 +8,7 @@ carry and trend, what do they actually learn?
 | Deliverable | File |
 | --- | --- |
 | Proposal | `Proposal_Macro_Momentum_G3_Bonds.docx` |
-| Written report (draft, ~16 pages) | `Report_Macro_Momentum_G3_Bonds.docx` |
+| Written report (draft, 15 pages) | `Report_Macro_Momentum_G3_Bonds.docx` |
 | Presentation (18 slides + 4 backup, speaker notes) | `Presentation_Macro_Momentum_G3_Bonds.pptx` |
 | Results tables | `results/*.csv` |
 | Figures | `results/figures/*.png` |
@@ -24,7 +24,9 @@ python report/export_tables.py        # tables for the report
 npm install --prefix report           # once: installs the docx and pptxgenjs packages
 node report/build_report.js           # rebuilds Report_Macro_Momentum_G3_Bonds.docx
 python report/export_deck_data.py
-node report/build_deck.js             # rebuilds the presentation
+node report/build_deck.js             # rebuilds the presentation (older PowerPoint version, superseded by the Beamer deck)
+python presentation/make_figs.py      # charts for the Beamer deck (presentation/figs/*.pdf)
+# then compile presentation/deck.tex with pdflatex (twice), or upload the presentation/ folder to Overleaf
 ```
 
 The deck's theme colours are written by an optional helper: set `APPLY_THEME` to the path of the
@@ -62,7 +64,7 @@ reuses the existing `results/layer2_*.csv`.
 
 | Input | Source |
 | --- | --- |
-| US industrial production, payrolls, CPI | ALFRED vintages (one per month-end since 1988), FRED final data |
+| US industrial production, CPI | ALFRED vintages (one per month-end since 1988), FRED final data |
 | German industrial production | Eurostat `sts_inpr_m`, spliced back with OECD MEI (FRED) |
 | German CPI | Bundesbank `BBDP1` national CPI, not seasonally adjusted |
 | UK industrial production and CPI | ONS series K222 and D7BT |
@@ -76,8 +78,10 @@ reuses the existing `results/layer2_*.csv`.
 Carry is the same with an unchanged curve. Trend is the sum of the past 12 monthly returns.
 
 **Real-time macro.** For the US, each month-end uses the ALFRED vintage available on that date.
-Germany and the UK use the latest data lagged by the publication delay (industrial production
-2 months, CPI 1 month). `extensions.py` checks this against true OECD vintages for 2013–2024.
+Germany and the UK use the OECD revisions-database edition available at each month-end from
+Feb 1999 (before that, the latest data lagged by the publication delay: industrial production
+2 months, CPI 1 month). `extensions.py` cross-checks these against ALFRED copies of the OECD
+vintages for June 2013 – March 2024.
 
 ## Evaluation rules (course grounding)
 
@@ -97,10 +101,10 @@ Germany and the UK use the latest data lagged by the publication delay (industri
 | Strategy | Validation 2000–14 ¹ | Common window 2006–14 ² | Test 2015+ | 2021–24 |
 | --- | --- | --- | --- | --- |
 | Macro momentum (12m), real-time | −0.32 | −0.23 | 0.26 | 0.17 |
-| Macro momentum (12m), revised data (counterfactual) | −0.27 | −0.13 | 0.46 | 0.74 |
+| Macro momentum (12m), revised data, one month fresher (counterfactual) | −0.27 | −0.13 | 0.46 | 0.74 |
 | Macro momentum (3m), real-time | −0.40 | −0.14 | 0.61 | 0.83 |
 | Macro + carry + trend | 0.17 | 0.32 | 0.38 | 0.76 |
-| Feedforward network (best R², 0.39%) | 0.18 (Dec 2004–14) | 0.17 | 0.05 | 0.55 |
+| Feedforward network (best R² of the forecasting models, 0.39%) | 0.18 (Dec 2004–14) | 0.17 | 0.05 | 0.55 |
 | LSTM (raw sequences) | −0.16 (Dec 2005–14) | −0.15 | −0.08 | −0.35 |
 | RL, validation-selected (tabular planner v1) | 0.61 | 0.80 | 0.17 | −0.21 |
 | Always long | 0.71 | 0.67 | −0.20 | −0.96 |
@@ -112,8 +116,11 @@ December 2004 (121 months; LSTM December 2005, 109 months).
 ² The same 108 months (January 2006 to December 2014) for every row, so the rows are comparable. Not
 used for any model choice.
 
-- **Real-time data are the first-order issue.** Revised data would have quadrupled the 2021–24
-  macro result (0.74 vs 0.17; Germany + UK 0.90 vs 0.15).
+- **Data timing is the first-order issue.** The usual revised-data backtest quadruples the 2021–24
+  macro result (0.74 vs 0.17; Germany + UK 0.90 vs 0.15), but not because of revisions: today's
+  numbers for the same reference months earn 0.09. The OECD editions are about one month staler
+  than national releases; first-release numbers used one month earlier earn 0.57
+  (`results/layer1_realtime_vs_final.csv`, `results/ext_lookahead_test.csv`).
 - **Validation of the real-time construction.** Our OECD-edition signals match the ALFRED copies of
   the OECD vintages with correlations of 0.99–1.00.
 - **Validation of the returns.** Synthetic returns match returns from independent US/UK month-end
@@ -144,12 +151,25 @@ used for any model choice.
   10 of 16 (0.2); failures occur when the signal did not work in the early-stopping slice.
 - **Multiple testing and power.** 63 variants; Bonferroni bar t = 3.16; best test t = 1.91 (3-month
   macro). A true Sharpe of 0.4 is detected in the 12-year test period only 39% of the time; 80% power
-  needs 39 years (`results/ext_power.csv`). The look-ahead effect (+5.4% a year in 2021–24) has t = 1.34.
+  needs 39 years (`results/ext_power.csv`). The timing effect (data one month earlier: +3.9% a year in 2021–24) has t = 1.22; revisions alone: −0.7%, t = −0.6.
+  Timing cuts both ways: with the fresher data 3-month macro momentum falls from 0.61 to 0.27 in the
+  test period while the signal average barely moves (0.38 to 0.40) (`results/ext_timing_other_signals.csv`).
+- **Lab with the real-data agents.** `python -m src.rl_lab --only-exact` reruns the learnability grid
+  with the ε-greedy Q-learning of Table 5 and full-length DQN training (`results/lab_exact_agents.csv`):
+  71–87% and 61–85% of the ideal Sharpe with 75 asset-years, but only 27–41% for Q-learning with 25
+  asset-years when the signal is weak.
+- **Forecast accuracy tests.** Diebold–Mariano tests (`results/ext_dm_test.csv`): no model is
+  significantly more accurate than the historical mean in the test period (network t = 0.5,
+  sign-restricted regression t = 1.6); OLS with macro signals is significantly worse (t = −3.2);
+  against a forecast of zero every model is less accurate.
 
 ## Known caveats
 
 - UK 3-month interbank rate on FRED ends January 2026; later months are forward-filled.
-- Compounding conventions differ slightly across the three curve sources.
+- Compounding: the Fed and Bank of England curves are continuously compounded; the Bundesbank
+  zero rates are annually compounded (Schich 1997, Bundesbank discussion paper 4/97) and are used
+  without conversion. Converting them lowers the German mean excess return from 2.75% to 2.58% a
+  year and volatility from 7.2% to 7.0%, and changes no signal Sharpe ratio by more than 0.03.
 - Futures comparison needs a Bloomberg/Datastream export; the yield-based check runs without it.
 - German/UK macro is real-time from 1999 (OECD revisions database); 1990–98 uses lagged revised data.
 - RL results are sensitive to hyperparameters (`results/layer3_rl_summary.csv`).

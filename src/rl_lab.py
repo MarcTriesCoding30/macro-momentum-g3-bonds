@@ -27,7 +27,7 @@ import pandas as pd
 
 from .config import RESULTS, COST_BP
 from .evaluation import TARGET_VOL
-from .layer3_rl import (q_learning_full_info, plan, dqn_single, ACTIONS, NA, Q20)
+from .layer3_rl import (q_learning, q_learning_full_info, plan, dqn_single, ACTIONS, NA, Q20)
 
 warnings.filterwarnings("ignore")
 VOL = 0.025          # monthly return volatility (vol-scaled units are multiplied by this)
@@ -236,9 +236,47 @@ def sharpe_net_learnability(grid_sr=(0.2, 0.4, 0.8), grid_years=(25, 75, 250, 75
     return df
 
 
+def exact_agents(grid_sr=(0.2, 0.4, 0.8), grid_years=(25, 75, 250), seeds=4, dqn_years=(25, 75)):
+    """Robustness check for the learnability grid: the agents exactly as trained on real data.
+    Tabular Q-learning here is the epsilon-greedy algorithm of Table 5 (layer3_rl.q_learning,
+    300 epochs, exploration decaying as exp(-beta t)), not the full-information variant used in
+    the main grid, and the deep Q-network uses the real-data training length (30 x 15).
+    The market still has one signal, so the state is the 5-bucket signal, not the 18 states."""
+    rows = []
+    zt, _ = simulate(TEST_YEARS, 0.0, 0.0, seed=999)
+    for sr in grid_sr:
+        b = calibrate_b(sr)
+        _, ut = simulate(TEST_YEARS, 0.0, 0.0, seed=999)
+        y_test = b * zt + ut
+        oracle = net_sharpe(np.clip(zt, -1, 1), y_test)
+        for years in grid_years:
+            for s in range(seeds):
+                z, y = simulate(years, b, 0.0, seed=1000 * s + years)
+                train = to_frame(z, y, n_paths=max(1, years // 25))
+                pols = {}
+                Q = q_learning(train, design="m5", mirror=True, epochs=300, seed=s)
+                pols["Tabular Q-learning, epsilon-greedy (as in Table 5)"] = \
+                    lambda zz, p, Q=Q: int(np.argmax(Q[int(np.digitize(zz, Q20)), p]))
+                if years in dqn_years:
+                    q = dqn_single(train, mirror=True, feats=["z"], iters=30, epochs=15, seed=s)
+                    pols["Deep Q-network, real-data training length"] = lambda zz, p, q=q: int(np.argmax(q(np.array([zz]), p)))
+                for name, pol in pols.items():
+                    rows.append({"true Sharpe": sr, "training asset-years": years, "seed": s, "agent": name,
+                                 "test Sharpe": net_sharpe(run_policy(pol, zt), y_test), "oracle Sharpe": oracle})
+                print(f"  SR {sr} years {years} seed {s} done", flush=True)
+    df = pd.DataFrame(rows)
+    df["share of oracle"] = df["test Sharpe"] / df["oracle Sharpe"]
+    return df
+
+
 def main():
     pd.set_option("display.width", 200)
     import sys
+    if "--only-exact" in sys.argv:
+        ex = exact_agents()
+        ex.to_csv(RESULTS / "lab_exact_agents.csv", index=False)
+        print(ex.groupby(["agent", "true Sharpe", "training asset-years"])[["test Sharpe", "share of oracle"]].mean().round(2))
+        return
     if "--only-sharpe-net" in sys.argv:
         sn = sharpe_net_learnability()
         sn.to_csv(RESULTS / "lab_sharpe_net.csv", index=False)
