@@ -375,6 +375,106 @@ def lab_share():
     save(fig, "lab_share.pdf")
 
 
+def _mirror_data():
+    dr = pd.read_csv(R / "lab_drift.csv")
+    q = dr[dr["agent"] == "Tabular Q-learning"]
+    lab = {"no": q[~q["mirror augmentation"]]["test Sharpe"].mean(), "mir": q[q["mirror augmentation"]]["test Sharpe"].mean(),
+           "ideal": dr["oracle Sharpe"].iloc[0]}
+    lk = pd.read_csv(R / "lab_leak.csv")
+    d = lk[lk["agent"] == "Deep Q-network"]
+    lab["long_no"], lab["long_yes"] = 100 * d[d["inputs"] == "z"]["share long"].mean(), 100 * d[d["inputs"] == "z + w"]["share long"].mean()
+    pos = pd.read_csv(R / "layer2_sharpe_net_positions.csv")
+    pos = pos[pos["period"] == "test 2015+"].set_index("model")["share_long"] * 100
+    st = pd.read_csv(R / "layer2_strategies.csv").set_index("label")["sharpe"]
+    real = {"long_no": pos["MLP trained on Sharpe ratio + mirror, no curve inputs"], "long_yes": pos["MLP trained on Sharpe ratio + mirror"],
+            "sr_plain": st["MLP trained on Sharpe ratio | test 2015+"], "sr_mir": st["MLP trained on Sharpe ratio + mirror | test 2015+"],
+            "sr_nocurve": st["MLP trained on Sharpe ratio + mirror, no curve inputs | test 2015+"]}
+    return lab, real
+
+
+def mirror_long():
+    """Mirroring slide 2: months long for mirrored models, without / with the input that reveals the copy."""
+    lab, real = _mirror_data()
+    fig, ax = plt.subplots(figsize=(7.6, 1.3))
+    xs = [0, 0.8, 2.3, 3.1]
+    vs = [lab["long_no"], lab["long_yes"], real["long_no"], real["long_yes"]]
+    cols = [NAVY, RED, NAVY, RED]
+    ax.bar(xs, vs, 0.62, color=cols)
+    for x, v, c in zip(xs, vs, cols):
+        ax.text(x, max(v, 52) + 2, f"{v:.0f}%", ha="center", va="bottom", fontsize=10, fontweight="bold", color=RED if c == RED else INK)
+    ax.axhline(50, color=INK2, lw=1, ls="--")
+    ax.text(3.55, 50, "no\nbias", ha="left", va="center", fontsize=9, color=INK2)
+    ax.set_xticks(xs, ["without", "with"] * 2, fontsize=9)
+    for x, g in [(0.4, "Lab: deep Q-network"), (2.7, "Real data: Sharpe-ratio network, 2015 onward")]:
+        ax.text(x, 128, g, ha="center", va="center", fontsize=9.5, fontweight="bold", color=INK)
+    ax.set_xlabel("the input that reveals the copy", fontsize=9, labelpad=2)
+    ax.set_xlim(-0.45, 4.1)
+    ax.set_ylim(0, 136)
+    ax.set_yticks([0, 50, 100], ["0", "50", "100%"], fontsize=9)
+    ax.grid(axis="x", visible=False)
+    save(fig, "mirror_long.pdf")
+
+
+def mirror_sharpe():
+    """Mirroring slide 3: Sharpe ratios, lab and real data (test 2015 onward)."""
+    lab, real = _mirror_data()
+    fig, ax = plt.subplots(figsize=(6.4, 2.0))
+    xs = [0, 0.85, 2.35, 3.2, 4.05]
+    vs = [lab["no"], lab["mir"], real["sr_plain"], real["sr_mir"], real["sr_nocurve"]]
+    labels = ["no\nmirroring", "with\nmirroring", "no\nmirroring", "mirrored,\nwith yield-curve\ninputs", "mirrored,\nwithout them"]
+    cols = [RED if v < 0 else NAVY for v in vs]
+    ax.bar(xs, vs, 0.62, color=cols)
+    for x, v, c in zip(xs, vs, cols):
+        ax.text(x, v + (0.02 if v >= 0 else -0.02), f"{v:.2f}".replace("-", "\u2212"), ha="center",
+                va="bottom" if v >= 0 else "top", fontsize=10, fontweight="bold", color=RED if v < 0 else INK)
+    ax.plot([-0.4, 1.25], [lab["ideal"]] * 2, color=INK2, lw=1, ls="--")
+    ax.text(-0.38, lab["ideal"] + 0.015, f"ideal {lab['ideal']:.2f}", ha="left", va="bottom", fontsize=9, color=INK2)
+    ax.axhline(0, color=INK2, lw=0.8)
+    ax.axvline(1.6, color=AXIS, lw=0.8)
+    ax.set_xticks(xs, labels, fontsize=9)
+    for x, g in [(0.425, "Lab: Q-learning"), (3.2, "Real data: Sharpe-ratio network, 2015 onward")]:
+        ax.text(x, 0.47, g, ha="center", va="center", fontsize=9.5, fontweight="bold", color=INK)
+    ax.set_xlim(-0.5, 4.5)
+    ax.set_ylim(-0.48, 0.52)
+    ax.set_yticks([-0.4, -0.2, 0, 0.2, 0.4], ["\u22120.4", "\u22120.2", "0", "0.2", "0.4"], fontsize=9)
+    ax.set_ylabel("Sharpe ratio", fontsize=9)
+    ax.grid(axis="x", visible=False)
+    save(fig, "mirror_sharpe.pdf")
+
+
+def mirror_lab():
+    """Mirroring, lab slide: Q-learning's Sharpe ratio (left) and the deep Q-network's months long (right)."""
+    lab, _ = _mirror_data()
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.6, 2.3), gridspec_kw={"wspace": 0.3})
+    vals = [lab["no"], lab["mir"]]
+    a1.bar([0, 1], vals, 0.5, color=[RED, NAVY])
+    for x, v in zip([0, 1], vals):
+        a1.text(x, v + (0.02 if v >= 0 else -0.02), f"{v:.2f}".replace("-", "\u2212"), ha="center",
+                va="bottom" if v >= 0 else "top", fontsize=10, fontweight="bold", color=RED if v < 0 else INK)
+    a1.axhline(lab["ideal"], color=INK2, lw=1, ls="--")
+    a1.text(-0.45, lab["ideal"] + 0.015, f"ideal {lab['ideal']:.2f}", ha="left", va="bottom", fontsize=10, color=INK2)
+    a1.axhline(0, color=INK2, lw=0.8)
+    a1.set_xticks([0, 1], ["no\nmirroring", "with\nmirroring"], fontsize=10)
+    a1.set_xlim(-0.55, 1.55)
+    a1.set_ylim(-0.3, 0.45)
+    a1.set_yticks([-0.2, 0, 0.2, 0.4], ["\u22120.2", "0", "0.2", "0.4"], fontsize=10)
+    a1.set_title("Q-learning: Sharpe ratio", fontsize=10.5, loc="left")
+    a1.grid(axis="x", visible=False)
+    vs = [lab["long_no"], lab["long_yes"]]
+    a2.bar([0, 1], vs, 0.5, color=[NAVY, RED])
+    for x, v, c in zip([0, 1], vs, [INK, RED]):
+        a2.text(x, max(v, 52) + 2, f"{v:.0f}%", ha="center", va="bottom", fontsize=10, fontweight="bold", color=c)
+    a2.axhline(50, color=INK2, lw=1, ls="--")
+    a2.text(1.42, 50, "no\nbias", ha="left", va="center", fontsize=10, color=INK2)
+    a2.set_xticks([0, 1], ["without\nfake input", "with\nfake input"], fontsize=10)
+    a2.set_xlim(-0.55, 1.75)
+    a2.set_ylim(0, 112)
+    a2.set_yticks([0, 50, 100], ["0", "50", "100%"], fontsize=10)
+    a2.set_title("Deep Q-network, mirrored: months long", fontsize=10.5, loc="left")
+    a2.grid(axis="x", visible=False)
+    save(fig, "mirror_lab.pdf")
+
+
 def mirror_chart():
     """Slide 16: mirroring works in the lab (left), but an input that reveals the period brings the long bias back (right)."""
     dr = pd.read_csv(R / "lab_drift.csv")
@@ -493,6 +593,6 @@ def power():
 
 
 if __name__ == "__main__":
-    for f in (cumulative, yields, timing, regimes, dl, states, rl, loadings, lab_chart, lab_share, mirror_chart, sign_chart, power, complexity):
+    for f in (cumulative, yields, timing, regimes, dl, states, rl, loadings, lab_chart, lab_share, mirror_chart, mirror_long, mirror_sharpe, mirror_lab, sign_chart, power, complexity):
         f()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))

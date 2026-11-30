@@ -218,6 +218,15 @@ def build():
     N["load_avg"] = f2(lo.loc["Signal average", "macro"])
     N["load_mlp"] = f2(lo.loc["MLP signals", "macro"])
     N["load_min"] = f2(trained["macro"].min())
+    N["load_qm"] = f2(lo.loc["Q: 18 states + mirror", "macro"])
+    N["load_pm"] = f2(lo.loc["Plan: 18 states + mirror", "macro"])
+    N["load_dm"] = f2(lo.loc["DQN: continuous signals + mirror", "macro"])
+    # all nine trained models, per signal (table on the learned-positions slide)
+    def wr(col):
+        return f"{f2(allt[col].min(), plus=True)} to {f2(allt[col].max(), plus=True)}"
+    N["w_mac_rng"], N["w_car_rng"], N["w_tre_rng"] = wr("macro"), wr("z_carry" if "z_carry" in allt else "carry"), wr("trend")
+    N["n_car_pos"] = str(int((allt["carry"] > 0).sum()))
+    N["load_avg_car"], N["load_avg_tre"] = f2(lo.loc["Signal average", "carry"]), f2(lo.loc["Signal average", "trend"])
     diag = r("layer3_diagnosis")
     tm, tc = diag["train Nov 1995-2014 mean"], diag["train Nov 1995-2014 count"]
     N["train_drift"] = f2((tm * tc).sum() / tc.sum(), 2, plus=True)
@@ -275,6 +284,7 @@ def build():
     m25 = ex[(ex["agent"] == qx) & (ex["training asset-years"] == 25) & (ex["true Sharpe"] < 0.8)]
     means25 = m25.groupby("true Sharpe")["share of oracle"].mean()
     N["lab_ex_q25weak"] = f"{pct(means25.min())}–{pct(means25.max())}%"
+    N["lab_ex_q25"] = share_range(ex, qx, 25)   # all three signal strengths
     sn = r("lab_sharpe_net")
     for tsr, key in [(0.4, "sn04"), (0.2, "sn02")]:
         m = sn[(sn["true Sharpe"] == tsr) & (sn["training asset-years"] == 75)]
@@ -322,6 +332,75 @@ def build():
     t = pr["date"] >= "2015-01-01"
     N["r2_zero"] = f2(100 * r2_oos(pr["y"][t], pd.Series(0.0, index=pr.index)[t], pr["bench"][t]), 1)
     N["n_test_months"] = str(int(perf(sig, "macro | test 2015+", "months")))
+
+    # ------------------------------------------------ signal positions, joint losses, countries (returns slide, backup)
+    from src.config import TEST_START  # noqa: E402
+    from src.evaluation import strategy_returns, portfolio  # noqa: E402
+    from src.extensions import strategy_book  # noqa: E402
+    book = strategy_book(feat)
+    pre = (feat["date"] >= "2000-01-31") & (feat["date"] < TEST_START)
+    for key, name in [("mm", "Macro momentum"), ("carry", "Carry")]:
+        p_ = book[name][pre].dropna()
+        N[f"{key}_short"], N[f"{key}_long"] = pct((p_ < 0).mean()), pct((p_ > 0).mean())
+    P = pd.DataFrame({n: portfolio(strategy_returns(feat, book[n]))["net"] for n in ["Macro momentum", "Carry", "Trend"]})
+    yr = P[P.index >= "2000-01-31"].dropna().resample("YE").sum()
+    mm = P["Macro momentum"].dropna()
+    mm_pre, mm_test = mm["2000-01-31":"2014-12-31"], mm[mm.index >= TEST_START]
+    N["sr_macro_0014"] = f2(mm_pre.mean() / mm_pre.std() * np.sqrt(12))
+    N["mm_pts_pre"], N["mm_pts_test"] = f2(100 * mm_pre.sum(), 0), f2(100 * mm_test.sum(), 0, plus=True)
+    N["n_all3_lose"], N["n_years_since2000"] = str(int(((yr < 0).sum(axis=1) == 3).sum())), str(len(yr))
+    # linear regressions with the 8 inputs (results table), sign-restricted zero weights, yield-level sign, lab strengths
+    fs = r("layer1_forecast_strategies")
+    N["sr_ridge_test"] = f2(perf(fs, "Ridge + macro | test 2015+"))
+    N["sr_ols_test"] = f2(perf(fs, "OLS + macro | test 2015+"))
+    sg = r("ext_sign_restriction")
+    sg = sg[sg["model"] == "OLS three signals, sign-restricted"]
+    rp, rs = r("layer3_rl_performance"), r("layer3_rl_summary")
+    mt = rp[rp["label"].str.contains("mirror") & rp["label"].str.endswith("| test 2015+") & ~rp["label"].str.contains("simulator")]
+    N["rl_mir_rng"] = f"{f2(mt['sharpe'].min())} to {f2(mt['sharpe'].max(), plus=True)}"
+    ml = rs[rs["label"].str.contains("mirror") & ~rs["label"].str.contains("simulator|exploration")]["share_long"]
+    N["rl_mir_long"] = f"{pct(ml.min())}–{pct(ml.max())}%"
+    rpos = pd.read_csv(RES / "layer3_positions.csv", parse_dates=["date"])
+    rpos = rpos[rpos["date"] >= "2015-01-01"]
+    for key, lab in [("q", "Q v1: 18 states"), ("qm", "Q: 18 states + mirror"), ("p", "Plan v1: 18 states"),
+                     ("pm", "Plan: 18 states + mirror"), ("d", "DQN: no mirror"), ("dm", "DQN: continuous signals + mirror")]:
+        N[f"rlt_long_{key}"] = pct(rpos[lab].dropna().gt(0).mean())
+        N[f"rlt_sr_{key}"] = f2(float(rp.loc[rp["label"] == f"{lab} | test 2015+", "sharpe"].iloc[0]))
+    # RL long shares from 2000 (summary file) and why mirrored Q-learning tilts short after 2015
+    for key, lab in [("q", "Q v1: 18 states"), ("p", "Plan v1: 18 states"), ("d", "DQN: no mirror")]:
+        N[f"rl00_long_{key}"] = pct(float(rs.loc[rs["label"] == lab, "share_long"].iloc[0]))
+    tf = feat[feat["date"] >= "2015-01-01"].dropna(subset=["macro"])
+    N["test_carry_buy"], N["test_trend_buy"] = pct((tf["z_carry"] > 0).mean()), pct((tf["z_trend"] > 0).mean())
+    qm = rpos[["date", "country", "Q: 18 states + mirror"]].dropna().merge(tf[["date", "country", "macro"]], on=["date", "country"])
+    N["qm_long_macbuy"] = pct((qm.loc[qm["macro"] > 0, "Q: 18 states + mirror"] > 0).mean())
+    N["qm_long_macsell"] = pct((qm.loc[qm["macro"] < 0, "Q: 18 states + mirror"] > 0).mean())
+    ssr = r("ext_sign_restriction_strategies").set_index("label")["t_HAC"]
+    N["t_ols3_test"] = f2(ssr["OLS three signals | test 2015+"])
+    from src.evaluation import turnover_rule, expanding_z  # noqa: E402
+    sp = pd.read_csv(RES / "ext_sign_restriction_predictions.csv", parse_dates=["date"])
+    gg = feat.merge(sp, on=["date", "country"], how="left")
+    gg["mu"] = gg.groupby("country")["OLS three signals, sign-restricted"].transform(lambda x: expanding_z(x, 24))
+    ww = turnover_rule(gg, "mu", gamma=1.0, kappa=0.25)
+    N["sign_long_test"] = pct(ww[gg["date"] >= "2015-01-01"].dropna().gt(0).mean())
+    N["n_sign_trend0"] = str(int((sg["z_trend"].abs() < 1e-12).sum()))
+    N["n_sign_carry0"] = str(int((sg["z_carry"].abs() < 1e-12).sum()))
+    def negshare(a, b):
+        g = feat[(feat["date"] >= a) & (feat["date"] <= b)].dropna(subset=["z_level"])
+        return g.groupby("country")["z_level"].apply(lambda x: (x < 0).mean())
+    ns = negshare("1993-01-01", "2014-12-31")
+    N["lvl_neg_pre"] = f"{pct(ns.min())}–{pct(ns.max())}%"
+    nt = negshare("2015-01-01", "2026-12-31")
+    N["lvl_neg_de"], N["lvl_neg_us"], N["lvl_neg_uk"] = pct(nt["DE"]), pct(nt["US"]), pct(nt["UK"])
+    from src.rl_lab import calibrate_b  # noqa: E402
+    N["lab_b"] = ", ".join(f2(calibrate_b(x)) for x in (0.2, 0.4, 0.8))
+    for key, name in [("avg", "Macro+carry+trend"), ("carry", "Carry"), ("trend", "Trend"), ("mm", "Macro momentum"), ("long", "Always long")]:
+        d = strategy_returns(feat, book[name]).dropna(subset=["net"])
+        d = d[d["date"] >= "2000-01-31"]
+        for c, g in d.groupby("country"):
+            s_ = g.set_index("date")["net"]
+            t_ = s_[s_.index >= TEST_START]
+            N[f"cty_{key}_{c}"] = f2(100 * s_.sum(), 0, plus=True)
+            N[f"ctysr_{key}_{c}"] = f2(t_.mean() / t_.std() * np.sqrt(12))
 
     # ------------------------------------------------ how old the newest OECD numbers are (raw editions)
     od = pd.read_csv(ROOT / "data" / "raw" / "oecd_revisions_DEU_GBR.csv").dropna(subset=["OBS_VALUE"])
