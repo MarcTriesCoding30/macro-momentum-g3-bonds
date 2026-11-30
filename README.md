@@ -9,13 +9,13 @@ carry and trend, what do they actually learn?
 | --- | --- |
 | Proposal | `Proposal_Macro_Momentum_G3_Bonds.docx` |
 | Written report (draft, 15 pages) | `Report_Macro_Momentum_G3_Bonds.docx` |
-| Presentation (Beamer, 18 slides + 4 backup, speaker notes in the source) | `presentation/Presentation_Macro_Momentum_G3_Bonds.pdf` (source: `presentation/deck.tex`) |
+| Presentation (Beamer 4:3, same theme as the FNCE 2250 deck; 19 slides + 4 backup, speaker notes in the source) | `presentation/Presentation_Macro_Momentum_G3_Bonds.pdf` (source: `presentation/deck.tex`) |
 | Results tables | `results/*.csv` |
 | Figures | `results/figures/*.png` |
 
 ## Quick start
 
-Run from the `Project/` folder (works the same in bash, zsh and Windows PowerShell):
+Run from the repository root, i.e. the `Project/` folder (works the same in bash, zsh and Windows PowerShell):
 
 ```bash
 pip install -r requirements.txt
@@ -25,7 +25,8 @@ npm install --prefix report           # once: installs the docx package
 node report/build_report.js           # rebuilds Report_Macro_Momentum_G3_Bonds.docx
 python report/export_deck_data.py     # chart data for the deck
 python presentation/make_figs.py      # charts for the Beamer deck (presentation/figs/*.pdf)
-# then compile presentation/deck.tex (pdflatex twice, tectonic, or Overleaf); the compiled deck is
+python report/build_notes.py          # presentation notes (Presentation_Notes_Macro_Momentum_G3_Bonds.docx; macOS, needs swift)
+# then compile presentation/deck.tex (pdflatex three times, tectonic, or Overleaf); the compiled deck is
 # presentation/Presentation_Macro_Momentum_G3_Bonds.pdf
 ```
 
@@ -54,7 +55,7 @@ reuses the existing `results/layer2_*.csv`.
 | `src/stability.py` | Signal-return regression by period; what each trained model's positions load on |
 | `src/sign_restriction.py` | Economic sign restrictions (Campbell-Thompson): regression on the three signals with non-negative weights |
 | `src/figures.py` | Report figures |
-| `report/` | Table/chart export, Word report builder |
+| `report/` | Table/chart export, Word report builder, presentation-notes builder (`build_notes.py`; every number comes from `notes_numbers.py`, which reads `results/`) |
 | `presentation/` | Beamer deck (`deck.tex`), chart script (`make_figs.py`), compiled PDF |
 
 ## Data
@@ -101,7 +102,7 @@ vintages for June 2013 – March 2024.
 | Macro momentum (12m), revised data, one month fresher (counterfactual) | −0.27 | −0.13 | 0.46 | 0.74 |
 | Macro momentum (3m), real-time | −0.40 | −0.14 | 0.61 | 0.83 |
 | Macro + carry + trend | 0.17 | 0.32 | 0.38 | 0.76 |
-| Feedforward network (best R² of the forecasting models, 0.39%) | 0.18 (Dec 2004–14) | 0.17 | 0.05 | 0.55 |
+| Feedforward network (test R² 0.39%, best of the forecasting networks; sign-restricted regression: 0.86%) | 0.18 (Dec 2004–14) | 0.17 | 0.05 | 0.55 |
 | LSTM (raw sequences) | −0.16 (Dec 2005–14) | −0.15 | −0.08 | −0.35 |
 | RL, validation-selected (tabular planner v1) | 0.61 | 0.80 | 0.17 | −0.21 |
 | Always long | 0.71 | 0.67 | −0.20 | −0.96 |
@@ -136,7 +137,7 @@ used for any model choice.
   input reveals the regime; without the yield-curve inputs the bias disappears (51% long) and so
   does the performance (−0.35).
 - **Simulation lab** (`results/lab_*.csv`). With a stable known signal the deep Q-network captures
-  75–85% of the ideal Sharpe even for a weak signal; tabular agents need more data. With a
+  77–86% of the ideal Sharpe with 75 asset-years even for a weak signal; tabular agents need more data. With a
   training-period drift every agent goes long and loses; mirroring fixes it. Adding an uninformative
   input that sits far from zero defeats mirroring (about 90% long, Sharpe −0.23).
 - **Sign restriction** (`results/ext_sign_restriction*.csv`). A regression on the three signals that may

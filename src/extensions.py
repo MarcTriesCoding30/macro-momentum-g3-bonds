@@ -240,51 +240,6 @@ def vintage_check(f):
     return pd.DataFrame(rows)
 
 
-def hybrid_realtime_check():
-    """Re-score the macro signal with true ALFRED vintages for DE/UK wherever they exist
-    (mid-2013 to early 2024/25) instead of lagged revised data."""
-    from .evaluation import load_features as lf
-    base = lf()
-    hyb = base.copy()
-    pairs = {("DE", "g_mom12"): "DEUPROINDMISMEI", ("UK", "g_mom12"): "GBRPROINDMISMEI",
-             ("DE", "pi_mom12"): "DEUCPIALLMINMEI", ("UK", "pi_mom12"): "GBRCPIALLMINMEI"}
-    def variant(kind):
-        raw = pd.read_csv(RESULTS.parent / "data" / "processed" / "panel.csv", parse_dates=["date"])
-        for (c, col), s in pairs.items():
-            vint = momentum_from_vintages(s)[12]
-            if kind == "same_source_revised":
-                # same OECD series, today's revised values, at the vintages' own 3-month lag,
-                # only in the months where a vintage exists: isolates pure revision effects
-                rev = momentum_from_series(read_fred(s), 3)[12]
-                vals = rev.reindex(vint.index)
-            else:
-                vals = vint
-            m = raw["country"] == c
-            mapped = raw.loc[m, "date"].map(vals)
-            raw.loc[m, col] = mapped.where(mapped.notna(), raw.loc[m, col])
-        tmp = RESULTS / f"_panel_{kind}.csv"
-        raw.to_csv(tmp, index=False)
-        out = lf(path=tmp)
-        tmp.unlink()
-        return out
-
-    hyb, same = variant("vintage"), variant("same_source_revised")
-    rows = []
-    for label, f in [("baseline (lagged revised DE/UK, Eurostat/ONS)", base),
-                     ("same OECD source, revised, 3m lag", same),
-                     ("same OECD source, real-time vintages", hyb)]:
-        for scope, ff in [("all countries", f), ("DE+UK only", f[f["country"] != "US"])]:
-            port = portfolio(strategy_returns(ff, positions_from_signal(ff, "macro").where(ff["date"] >= "2000-01-31")))
-            s_ = port["net"]
-            for per, msk in [("2013-07..2024-03", (s_.index >= "2013-07-31") & (s_.index <= "2024-03-31")),
-                             ("test 2015+", s_.index >= TEST_START),
-                             ("2021-24", (s_.index >= REGIME_START) & (s_.index <= REGIME_END))]:
-                pf = perf(s_[msk])
-                rows.append({"signal": label, "scope": scope, "period": per,
-                             "sharpe": pf.get("sharpe"), "ann_ret_%": pf.get("ann_ret_%")})
-    return pd.DataFrame(rows)
-
-
 def main():
     pd.set_option("display.width", 170, "display.max_columns", 20)
     import sys

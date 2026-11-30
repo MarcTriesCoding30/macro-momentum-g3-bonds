@@ -14,17 +14,21 @@ OUT.mkdir(exist_ok=True)
 D = json.loads((ROOT / "report" / "deck_data.json").read_text())
 R = ROOT / "results"
 
-# same categorical palette and ink tokens as the report figures (fixed order)
-BLUE, ORANGE, GREEN, AMBER = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
-INK, INK2, GRID, NEUTRAL = "#14213d", "#52514e", "#e4e3df", "#9aa5b4"
+# deck palette (matches the Beamer theme): navy, Wharton blue, light blue, grey, red
+NAVY, TBLUE, LBLUE, GREY, RED = "#011f5b", "#005eaa", "#00a1e0", "#a0a8b5", "#b03a2e"
+INK, INK2, GRID, NEUTRAL = "#1b2533", "#5b6577", "#e6e8ec", "#a0a8b5"
 plt.rcParams.update({
-    "font.family": ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"], "font.size": 11,
+    "font.family": ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"], "font.size": 12,
     "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True,
     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
     "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
     "lines.linewidth": 2, "pdf.fonttype": 42, "legend.frameon": False,
 })
+
+
+# one name per strategy across all slides
+NAMES = {"Macro+carry+trend": "Signal average", "Neural network": "Feedforward network"}
 
 
 def save(fig, name):
@@ -41,16 +45,17 @@ def cumulative():
     c = D["cum"]
     series = c["series"]
     series = [(s["name"], s["values"]) for s in series] if isinstance(series, list) else list(series.items())
+    series = [(NAMES.get(n, n), v) for n, v in series]
     x = range(len(c["labels"]))
-    fig, ax = plt.subplots(figsize=(9.2, 3.9))
-    cols = {0: BLUE, 1: ORANGE, 2: GREEN, 3: AMBER}
+    fig, ax = plt.subplots(figsize=(8.0, 3.9))
+    cols = {0: RED, 1: TBLUE, 2: LBLUE, 3: NAVY}
     for i, (name, vals) in enumerate(series):
         col = cols.get(i, NEUTRAL)
         ax.plot(x, vals, color=col, lw=2.6 if "+" in name or "average" in name.lower() else 1.8)
         ax.annotate(name, (len(vals) - 1, vals[-1]), xytext=(6, 0), textcoords="offset points",
                     va="center", fontsize=10, color=INK)
     t0 = c["labels"].index("2015")
-    ax.axvspan(t0, len(c["labels"]) - 1, color="#f3efe6", zorder=0)
+    ax.axvspan(t0, len(c["labels"]) - 1, color="#eef1f6", zorder=0)
     ax.text(t0 + 1, ax.get_ylim()[1], "test period", va="top", fontsize=9.5, color=INK2)
     ticks = [i for i, l in enumerate(c["labels"]) if i % 20 == 0]
     ax.set_xticks(ticks, [c["labels"][i] for i in ticks])
@@ -67,16 +72,16 @@ def timing():
              ("revised data, same delay", "Revised,\nsame delay"),
              ("first release, one month earlier", "First release,\none month earlier"),
              ("revised data", "Revised,\none month earlier")]
-    fig, ax = plt.subplots(figsize=(7.4, 3.9))
+    fig, ax = plt.subplots(figsize=(8.0, 3.6))
     w = 0.36
-    for j, (per, col, name) in enumerate([("test 2015+", BLUE, "Test 2015+"), ("2021-24", ORANGE, "2021–24")]):
+    for j, (per, col, name) in enumerate([("test 2015+", GREY, "Test 2015+"), ("2021-24", NAVY, "2021–24")]):
         vals = [t[f"all: {k} | {per}"] for k, _ in kinds]
         xs = [i + (j - 0.5) * (w + 0.03) for i in range(len(kinds))]
         ax.bar(xs, vals, w, color=col, label=name)
         for xx, v in zip(xs, vals):
             ax.text(xx, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=10.5, color=INK)
     ax.set_xticks(range(len(kinds)), [l for _, l in kinds])
-    ax.set_ylabel("Sharpe ratio, 12-month macro momentum")
+    ax.set_ylabel("Sharpe ratio")
     ax.set_ylim(0, 0.86)
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper left", ncols=2)
@@ -86,19 +91,19 @@ def timing():
 
 def regimes():
     r = D["regime"]
-    fig, ax = plt.subplots(figsize=(6.2, 3.9))
+    fig, ax = plt.subplots(figsize=(5.6, 4.0))
     w = 0.36
     n = len(r["labels"])
-    for j, (key, col, name) in enumerate([("low", BLUE, "Inflation ≤ 3%"), ("high", ORANGE, "Inflation > 3%")]):
+    for j, (key, col, name) in enumerate([("low", GREY, "Inflation ≤ 3%"), ("high", NAVY, "Inflation > 3%")]):
         xs = [i + (j - 0.5) * (w + 0.03) for i in range(n)]
         ax.bar(xs, r[key], w, color=col, label=name)
         for xx, v in zip(xs, r[key]):
             ax.text(xx, v + (0.02 if v >= 0 else -0.02), f"{v:.2f}", ha="center",
                     va="bottom" if v >= 0 else "top", fontsize=9.5, color=INK)
     ax.axhline(0, color=INK2, lw=0.8)
-    ax.set_xticks(range(n), [l.replace(" ", "\n", 1) for l in r["labels"]], fontsize=10)
+    ax.set_xticks(range(n), [NAMES.get(l, l).replace(" ", "\n", 1) for l in r["labels"]], fontsize=10)
     ax.set_ylabel("Sharpe ratio")
-    ax.set_ylim(-0.35, 0.85)
+    ax.set_ylim(-0.35, 1.0)
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper left", ncols=2)
     save(fig, "regimes.pdf")
@@ -107,9 +112,9 @@ def regimes():
 def rl():
     r = D["rl"]
     n = len(r["labels"])
-    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    fig, ax = plt.subplots(figsize=(8.0, 3.9))
     h = 0.36
-    for j, (key, col, name) in enumerate([("test", BLUE, "Test 2015+"), ("r2124", ORANGE, "2021–24")]):
+    for j, (key, col, name) in enumerate([("test", NAVY, "Test 2015+"), ("r2124", GREY, "2021–24")]):
         ys = [n - 1 - i - (j - 0.5) * (h + 0.03) for i in range(n)]
         ax.barh(ys, r[key], h, color=col, label=name)
         for yy, v in zip(ys, r[key]):
@@ -127,8 +132,8 @@ def rl():
 def loadings():
     l = D["loadings"]
     n = len(l["labels"])
-    fig, ax = plt.subplots(figsize=(5.6, 3.9))
-    cols = [GREEN if v > 0 else BLUE for v in l["macro"]]
+    fig, ax = plt.subplots(figsize=(4.3, 3.8))
+    cols = [TBLUE if v > 0 else RED for v in l["macro"]]
     ys = [n - 1 - i for i in range(n)]
     ax.barh(ys, l["macro"], 0.6, color=cols)
     for yy, v in zip(ys, l["macro"]):
@@ -144,23 +149,23 @@ def loadings():
 def lab_chart():
     d = pd.read_csv(R / "lab_learnability.csv")
     srs = sorted(d["true Sharpe"].unique())
-    fig, axes = plt.subplots(1, len(srs), figsize=(9.6, 3.5))
-    order = [("Linear forecast rule (OLS)", "Linear regression", BLUE), ("Planner (value iteration)", "Planner", ORANGE),
-             ("Tabular Q-learning", "Tabular Q-learning", GREEN), ("Deep Q-network", "Deep Q-network", AMBER)]
+    fig, axes = plt.subplots(1, len(srs), figsize=(8.6, 3.5))
+    order = [("Linear forecast rule (OLS)", "Linear regression", GREY), ("Planner (value iteration)", "Planner", LBLUE),
+             ("Tabular Q-learning", "Tabular Q-learning", TBLUE), ("Deep Q-network", "Deep Q-network", NAVY)]
     for ax, sr in zip(axes, srs):
         g = d[d["true Sharpe"] == sr]
         orc = g["oracle Sharpe"].iloc[0]
         ax.axhline(orc, color=INK2, lw=1, ls="--")
         ax.annotate("ideal", (880, orc), xytext=(0, -4), textcoords="offset points", va="top", ha="right", fontsize=9, color=INK2)
-        ax.axvspan(20, 90, color=GRID, alpha=0.55, zorder=0, lw=0)
-        ax.text(42, 0.11, "our data", transform=ax.get_xaxis_transform(), ha="center", fontsize=9, color=INK2)
+        ax.axvspan(12, 90, color=GRID, alpha=0.55, zorder=0, lw=0)
+        ax.text(33, 0.11, "our data", transform=ax.get_xaxis_transform(), ha="center", fontsize=9, color=INK2)
         for key, name, col in order:
             m = g[g["agent"] == key].groupby("training asset-years")["test Sharpe"].mean()
             if len(m):
                 ax.plot(m.index, m.values, "-o", ms=4.5, color=col, label=name,
                         lw=2.6 if key == "Deep Q-network" else 1.6)
         ax.set_xscale("log")
-        ax.set_xlim(20, 900)
+        ax.set_xlim(10, 900)
         ax.set_xticks([25, 75, 250, 750], ["25", "75", "250", "750"])
         ax.minorticks_off()
         ax.set_title(f"True Sharpe {sr:g}", fontsize=11, color=INK, loc="left")
@@ -173,7 +178,33 @@ def lab_chart():
     save(fig, "lab.pdf")
 
 
+def complexity():
+    """Backup: random-feature regressions of growing size (deck version of report Figure 4 data)."""
+    c = pd.read_csv(R / "ext_complexity.csv")
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.5))
+    for est, col, name in [("ridgeless", RED, "No penalty (ridgeless)"), ("ridge", NAVY, "Ridge penalty")]:
+        g = c[c["estimator"] == est].sort_values("c=P/N")
+        axes[0].plot(g["c=P/N"], g["R2_oos_test_%"], "-o", ms=4.5, color=col, label=name)
+        axes[1].plot(g["c=P/N"], g["sharpe_test"], "-o", ms=4.5, color=col, label=name)
+    axes[0].set_yscale("symlog", linthresh=1)
+    axes[0].set_ylabel("Out-of-sample R², test 2015+, %")
+    axes[1].set_ylabel("Net Sharpe ratio, test 2015+")
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.axvline(1.0, color=INK2, lw=1, ls="--")
+        ax.axhline(0, color=INK2, lw=0.6)
+        ax.set_xlabel("Model size: features ÷ observations")
+        ax.grid(axis="x", visible=False)
+        ax.minorticks_off()
+        ax.set_xticks([0.1, 0.25, 0.5, 1, 2, 5, 10], ["0.1", "0.25", "0.5", "1", "2", "5", "10"])
+    axes[1].annotate("features =\nobservations", (1.0, 0.03), xycoords=("data", "axes fraction"),
+                     xytext=(4, 0), textcoords="offset points", va="bottom", fontsize=9.5, color=INK2)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=2, bbox_to_anchor=(0.5, -0.06))
+    fig.tight_layout()
+    save(fig, "complexity.pdf")
+
+
 if __name__ == "__main__":
-    for f in (cumulative, timing, regimes, rl, loadings, lab_chart):
+    for f in (cumulative, timing, regimes, rl, loadings, lab_chart, complexity):
         f()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))

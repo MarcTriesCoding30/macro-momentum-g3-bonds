@@ -47,7 +47,7 @@ def lookahead_test():
                        ("2021-24", (d.index >= REGIME_START) & (d.index <= REGIME_END))]:
             x = d[m]
             rows.append({"comparison": comp, "period": lab, "months": len(x),
-                         "revised minus real-time, % p.a.": 1200 * x.mean(), "t (HAC)": hac_tstat(x),
+                         "difference, % p.a.": 1200 * x.mean(), "t (HAC)": hac_tstat(x),
                          "years needed for t = 1.96 at this effect": (1.96 * x.std() * np.sqrt(12) / (12 * x.mean())) ** 2
                          if x.mean() > 0 else np.nan})
     return pd.DataFrame(rows)

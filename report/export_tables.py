@@ -197,8 +197,8 @@ for sr in [0.2, 0.4, 0.6, 0.8]:
 tables["power"] = {"header": ["True annual Sharpe", "Power, test period (5%)", "Power, test period (Bonferroni)",
                               "Years for 80% power (5%)", "Years for 80% power (Bonferroni)"], "rows": rows}
 lt = pd.read_csv(R / "ext_lookahead_test.csv")
-tables["lookahead"] = {"header": ["Period", "Months", "Revised minus real-time, % p.a.", "t (HAC)"],
-                       "rows": [[r["period"], str(int(r["months"])), f2(r["revised minus real-time, % p.a."]), f2(r["t (HAC)"])]
+tables["lookahead"] = {"header": ["Comparison", "Period", "Months", "Difference, % p.a.", "t (HAC)"],
+                       "rows": [[r["comparison"], r["period"], str(int(r["months"])), f2(r["difference, % p.a."]), f2(r["t (HAC)"])]
                                 for _, r in lt.iterrows()]}
 # synthetic-data lab: drift shift
 dl = R / "lab_drift.csv"

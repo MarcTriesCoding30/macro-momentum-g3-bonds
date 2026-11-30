@@ -368,7 +368,7 @@ def main():
 
     # --- diagnosis of v1: state means in training vs test
     diag = []
-    for per, m in [("train 1990-2014", f["date"] < TEST_START), ("test 2015+", f["date"] >= TEST_START)]:
+    for per, m in [("train Nov 1995-2014", f["date"] < TEST_START), ("test 2015+", f["date"] >= TEST_START)]:
         g = f[m & f["ok"] & f["rx_next"].notna()]
         diag.append(g.assign(yv=g["rx_next"] / g["vol"]).groupby("m18")["yv"].agg(["mean", "count"])
                     .add_prefix(per + " "))
