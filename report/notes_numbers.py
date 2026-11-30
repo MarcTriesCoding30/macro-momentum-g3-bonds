@@ -322,6 +322,33 @@ def build():
     t = pr["date"] >= "2015-01-01"
     N["r2_zero"] = f2(100 * r2_oos(pr["y"][t], pd.Series(0.0, index=pr.index)[t], pr["bench"][t]), 1)
     N["n_test_months"] = str(int(perf(sig, "macro | test 2015+", "months")))
+
+    # ------------------------------------------------ how old the newest OECD numbers are (raw editions)
+    od = pd.read_csv(ROOT / "data" / "raw" / "oecd_revisions_DEU_GBR.csv").dropna(subset=["OBS_VALUE"])
+
+    def newest(iso, meas):
+        x = od[(od["REF_AREA"] == iso) & (od["MEASURE"] == meas)]
+        if meas == "PRVM":
+            x = x[x["ACTIVITY"] == "BTE"]
+        return {pd.Period(str(e), "M"): pd.Period(v, "M") for e, v in x.groupby("EDITION")["TIME_PERIOD"].max().items()}
+    L = {(i, m): newest(i, m) for i in ("DEU", "GBR") for m in ("PRVM", "CP")}
+    n_all = n_a = n_c = 0
+    for t in sorted(L[("DEU", "PRVM")]):
+        if not all(t in v and t + 1 in v for v in L.values()):
+            continue
+        for i in ("DEU", "GBR"):
+            n_all += 1
+            a = ((t - L[(i, "PRVM")][t]).n, (t - L[(i, "CP")][t]).n)
+            c = ((t - L[(i, "PRVM")][t + 1]).n, (t - L[(i, "CP")][t + 1]).n)
+            n_a += a == (3, 2)                       # real time: production 3 months old, inflation 2
+            n_c += c == (a[0] - 1, a[1] - 1)          # next edition exactly one month newer in both
+    N["oecd_n"] = str(n_all)
+    N["oecd_a"], N["oecd_a_pct"] = str(n_a), pct(n_a / n_all)
+    N["oecd_c"], N["oecd_c_pct"] = str(n_c), pct(n_c / n_all)
+    ex = pd.Period("2022-09", "M")
+    fmt = lambda p: p.strftime("%B %Y")
+    N["ex_a_ip"], N["ex_a_cpi"] = fmt(L[("DEU", "PRVM")][ex]), fmt(L[("DEU", "CP")][ex])
+    N["ex_c_ip"], N["ex_c_cpi"] = fmt(L[("DEU", "PRVM")][ex + 1]), fmt(L[("DEU", "CP")][ex + 1])
     return N
 
 

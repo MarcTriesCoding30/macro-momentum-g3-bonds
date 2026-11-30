@@ -75,10 +75,10 @@ def cumulative():
 
 def timing():
     t = pd.read_csv(R / "layer1_realtime_vs_final.csv").set_index("label")["sharpe"]
-    kinds = [("real-time vintages", "Real-time\n(OECD editions)"),
-             ("revised data, same delay", "Revised,\nsame delay"),
-             ("first release, one month earlier", "First release,\none month earlier"),
-             ("revised data", "Revised,\none month earlier")]
+    kinds = [("real-time vintages", "(a) Real time\n(OECD edition)"),
+             ("revised data, same delay", "(b) Corrected data,\nsame months"),
+             ("first release, one month earlier", "(c) First release,\none month newer"),
+             ("revised data", "(d) Usual backtest:\ncorrected, one month newer")]
     fig, ax = plt.subplots(figsize=(9, 3.6))
     w = 0.36
     for j, (per, col, name) in enumerate([("test 2015+", GREY, "Test 2015+"), ("2021-24", NAVY, "2021–24")]):
