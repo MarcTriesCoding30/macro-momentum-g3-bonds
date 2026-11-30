@@ -1,10 +1,14 @@
-% Data Before Models -- FNCE 237/537 project presentation (Beamer, 4:3)
+% What can machine learning learn from bond data? -- FNCE 237/537 project presentation (Beamer, 4:3)
 % Same theme as the FNCE 2250 deck: split headline (sections left, subsections with one circle per
 % slide right), navy footline, dark outline slide, numbered table and figure captions.
+% Clarity devices used on every slide:
+%   \lead     one or two sentences under the title: why this slide follows from the last
+%   \did      one line ("Approach:") saying what we did for this slide
+%   \takeaway grey box at the bottom: the one sentence to remember
 % Compile:  pdflatex deck.tex (three times: navigation, page totals)   or   tectonic deck.tex
 % Charts:   python presentation/make_figs.py   (writes figs/*.pdf from the results CSVs)
 % Speaker notes are in \note{...}; to show them next to the slides, uncomment the pgfpages line.
-\documentclass[9pt]{beamer}
+\documentclass[9pt,xcolor=table,t]{beamer}% t: every slide starts right under its title
 %\usepackage{pgfpages}\setbeameroption{show notes on second screen=right}
 \usetheme{default}
 \useoutertheme{split}
@@ -20,6 +24,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{appendixnumberbeamer}
 \graphicspath{{figs/}}
 
@@ -31,6 +36,7 @@
 \definecolor{boxedge}{RGB}{214,219,228}
 \definecolor{negred}{RGB}{176,58,46}
 \definecolor{ink2}{RGB}{91,101,119}
+\definecolor{rowblue}{RGB}{226,239,250}
 
 \setbeamercolor{structure}{fg=titleblue}
 \setbeamercolor{frametitle}{fg=titleblue}
@@ -48,7 +54,7 @@
 \setbeamerfont{section in head/foot}{size=\fontsize{5}{6}\selectfont, series=\mdseries}
 \setbeamerfont{subsection in head/foot}{size=\fontsize{5}{6}\selectfont, series=\mdseries}
 \setbeamerfont{footline}{size=\fontsize{5}{6}\selectfont, series=\mdseries}
-\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
 \setbeamerfont{itemize/enumerate subbody}{size=\footnotesize}
 \setbeamertemplate{footnote}{%
   \parindent 1em\noindent%
@@ -92,13 +98,13 @@
       \vskip0.5625ex}}\hfil}}
 \makeatother
 
-% Split-style headline: sections (current one in white) on the left,
+% Split-style headline: sections (current one in white, numbered) on the left,
 % subsections with one circle per slide on the right.
-\newcommand{\wtsec}[2]{\hyperlink{sec#1}{\ifnum\value{section}=#1\color{white}\else\color{shaded}\fi #2}}
+\newcommand{\wtsec}[2]{\hyperlink{sec#1}{\ifnum\value{section}=#1\color{white}\else\color{shaded}\fi #2\enspace#1}}
 \newcommand{\wtsections}{{\renewcommand{\arraystretch}{1}\begin{tabular}[t]{@{}r@{}}%
-  \wtsec{1}{Setup}\\\wtsec{2}{Data timing}\\\wtsec{3}{What models learn}\\%
-  \wtsec{4}{Algorithms vs.\ data}\\\wtsec{5}{Lesson}\end{tabular}}}
-\newlength{\wtheadht}\setlength{\wtheadht}{34pt}
+  \wtsec{1}{Question and data}\\\wtsec{2}{Machine learning}\\%
+  \wtsec{3}{Diagnosis}\\\wtsec{4}{Remedies}\\\wtsec{5}{Conclusion}\end{tabular}}}
+\newlength{\wtheadht}\setlength{\wtheadht}{33pt}
 \setbeamertemplate{headline}{%
   \leavevmode%
   \begin{beamercolorbox}[wd=.5\paperwidth,ht=\wtheadht,dp=0pt]{section in head/foot}%
@@ -114,7 +120,7 @@
   \leavevmode%
   \begin{beamercolorbox}[wd=\paperwidth, ht=2.2ex, dp=0.9ex]{footline}%
     \usebeamerfont{footline}%
-    \hfill Data Before Models -- \teamnames\hfill%
+    \hfill What can machine learning learn from bond data? -- \teamnames\hfill%
     \llap{\insertframenumber/\inserttotalframenumber\hspace*{1em}}%
   \end{beamercolorbox}}
 
@@ -122,33 +128,64 @@
 % numbered captions, as in the FNCE 2250 deck
 \newcommand{\tabcap}[2]{\vspace{0.5ex}{\tiny\raggedright\textbf{Table #1:} #2\par}}
 \newcommand{\figcap}[2]{\vspace{0.5ex}{\tiny\raggedright\textbf{Figure #1:} #2\par}}
-% \takeaway{text}: the one sentence to remember from a result slide
-\newcommand{\takeaway}[1]{\par\vfill{\color{boxedge}\rule{\textwidth}{0.4pt}}\par\vspace{0.5ex}%
-  {\footnotesize\raggedright{\usebeamercolor[fg]{structure}\textbf{Takeaway:}} #1\par}\vspace{0.3ex}}
-% \stat{number}{caption}: a key number in a grey box (use inside a column)
-\newcommand{\stat}[2]{\begin{tikzpicture}
-  \node[fill=boxgrey,draw=boxedge,rounded corners=2pt,text width=\dimexpr\linewidth-12pt\relax,
-        inner sep=5pt,align=left,font=\scriptsize]
-    {{\usebeamercolor[fg]{structure}\Large #1\par}\vspace{3pt}#2};
-  \end{tikzpicture}}
+% \keybox{label}{text}: grey box with a blue bar on the left
+\newcommand{\keybox}[2]{\noindent\begin{tikzpicture}
+    \node[fill=boxgrey, inner xsep=7pt, inner ysep=4pt, text width=\dimexpr\linewidth-14pt\relax,
+          align=left, font=\footnotesize, outer sep=0pt] (k) {{\usebeamercolor[fg]{structure}\textbf{#1:}}\ #2};
+    \fill[titleblue] (k.north west) rectangle ([xshift=2.2pt]k.south west);
+  \end{tikzpicture}\par}
+% \keyboxh{height}{label}{text}: same box with a fixed height, text from the top (for boxes side by side)
+\newcommand{\keyboxh}[3]{\noindent\begin{tikzpicture}
+    \node[fill=boxgrey, inner xsep=7pt, inner ysep=4pt, align=left, font=\footnotesize, outer sep=0pt] (k)
+      {\parbox[t][#1][t]{\dimexpr\linewidth-14pt\relax}{\raggedright{\usebeamercolor[fg]{structure}\textbf{#2}}\par\vspace{0.4ex}#3}};
+    \fill[titleblue] (k.north west) rectangle ([xshift=2.2pt]k.south west);
+  \end{tikzpicture}\par}
+% \takeaway{text}: the one sentence to remember, at the bottom of a result slide
+\newcommand{\takeaway}[1]{\par\vfill\keybox{Takeaway}{#1}\vspace{0.2ex}}
+% \did{text}: what we actually did on this slide
+\newcommand{\did}[1]{{\footnotesize\raggedright{\usebeamercolor[fg]{structure}\textbf{Approach:}}\ #1\par}\vspace{1ex}}
+% \lead{text}: one or two sentences under the title: why this slide follows from the last
+\newcommand{\lead}[1]{{\footnotesize\raggedright #1\par}\vspace{1.2ex}}
 \newcommand{\subhead}[1]{{\usebeamercolor[fg]{structure}\small #1\par}\vspace{0.5ex}}
 \newcommand{\mns}{\ensuremath{-}}
+% full-width table: columns spread to the text margins, so tables line up with boxes and bullets
+\newenvironment{wtab}[1]{\tabularx{\linewidth}{#1}}{\endtabularx}
 
-\title[Data Before Models]{Data Before Models}
-\subtitle{Real-time macro momentum in G3 government bonds,\\ and what deep learning and reinforcement learning actually learn from it}
+\title[What can machine learning learn from bond data?]{What can machine learning learn\\from bond data?}
+\subtitle{Macro momentum, deep learning and reinforcement learning\\in US, German and UK government bonds, 1990--2026}
 \author{\small \teamnames}
 \institute{FNCE 237/537 AI and Data Science in Finance -- Prof.\ Winston Dou}
 \date{Fall 2026\\[\dimexpr 3ex + 0.5cm\relax]
   \includegraphics[width=0.35\textwidth]{wharton_logo.png}}
 
+\definecolor{gonegrey}{HTML}{A3AAB7}% test period 2015+ (same grey as the charts)
+% \gonenum{n}: navy circle with a white number (findings roadmap)
+\newcommand{\gonenum}[1]{\tikz[baseline=(n.base)]\node[circle,fill=navy,text=white,font=\small\bfseries,
+  inner sep=0pt,minimum size=5.5mm](n){#1};}
+% \gonefind{n}{sentence}{key number}{what the number is}{number colour}: one row of the findings list
+\newcommand{\gonefind}[5]{\noindent
+  \begin{minipage}[c]{0.07\linewidth}\gonenum{#1}\end{minipage}%
+  \begin{minipage}[c]{0.60\linewidth}\raggedright\footnotesize #2\end{minipage}\hfill
+  \begin{minipage}[c]{0.28\linewidth}\raggedright{\color{#5}\Large\textbf{#3}\par}\vspace{2pt}%
+    {\scriptsize\color{ink2}#4\par}\end{minipage}\par}
+\newcommand{\goneline}{\par\vspace{0.8ex}{\color{boxedge}\rule{\linewidth}{0.4pt}}\par\vspace{0.8ex}}
+\newcommand{\gtwo}[2]{\begin{tabular}[t]{@{}l@{}}#1\\#2\end{tabular}}% two-line table cell
+% outline rows: \outrow{n}{label}{section}{question}
+\newcommand{\outnum}[1]{\tikz[baseline=(n.base)]\node[circle,draw=lightblue,line width=0.6pt,text=lightblue,
+  font=\scriptsize\bfseries,inner sep=0pt,minimum size=4.6mm](n){#1};}
+\newcommand{\outrow}[4]{\outnum{#1} & \hyperlink{#2}{\color{lightblue}\small #3} & {\color{white}\footnotesize #4}\\[2.6ex]}
+% no hyphenation on slides: ragged-right lines read more easily than split words
+\hyphenpenalty=10000\exhyphenpenalty=10000
 \begin{document}
 
-\begin{frame}[plain]
+\begin{frame}[plain,c]
   \titlepage
-  \note{Two questions. Does macro momentum in government bonds survive when you only use the data
-  that were available at the time? And when deep learning and reinforcement learning are asked to
-  trade it, what do they actually learn? Our answer to the second is the main contribution: the
-  models learned the regime, not the signal.}
+  \note{Our talk asks what machine learning can learn from thirty years of government bond data. We
+  start with the data: which numbers an investor really had on each date, and what that does to a
+  well-known signal. Then we let neural networks and reinforcement-learning agents trade the same
+  signals, compare them with a simple fixed rule, and look inside the models to see what they learned.
+  We end with two remedies and with what our sample can and cannot detect. Our short answer,
+  which we come back to at the end: get the data right before choosing the model.}
 \end{frame}
 
 {
@@ -157,559 +194,569 @@
 \setbeamertemplate{background}{\begin{tikzpicture}[remember picture,overlay]\fill[navy] (current page.north west) rectangle (current page.south east);\end{tikzpicture}}
 \setbeamercolor{frametitle}{fg=lightblue}
 \setbeamercolor{normal text}{fg=white}
-\setbeamertemplate{section in toc}{%
-  \vskip0.9ex{\color{lightblue}\small\inserttocsection}\par\vskip0.1ex}
-\setbeamertemplate{subsection in toc}{%
-  \leavevmode\hskip1.5em{\color{lightblue}\raisebox{0.25ex}{\rule{0.6ex}{0.6ex}}}\hskip0.8em%
-  {\color{white}\scriptsize\inserttocsubsection}\par}
 \begin{frame}{Outline}\relax
-  \vspace{2ex}
-  \begin{columns}[T]
-  \begin{column}{0.47\textwidth}
-    \hspace*{1.5em}\begin{minipage}[t]{0.9\linewidth}\tableofcontents[sections={1-3}]\end{minipage}
-  \end{column}
-  \begin{column}{0.47\textwidth}
-    \begin{minipage}[t]{0.9\linewidth}\tableofcontents[sections={4-5}]
-    \vskip0.9ex\hyperlink{backup}{\color{lightblue}\small Appendix}\par\end{minipage}
-  \end{column}
-  \end{columns}
-  \note{The road map. First the setup: the question, our short answers, the data and models, and
-  how we test. Then three blocks of results: does the signal itself work in real time; can deep
-  learning and RL trade it better than a simple average; and why they fail. We end with a remedy,
-  what our sample can detect, and the conclusion. The bar at the top shows where we are.}
+  \vspace{4ex}
+  \hspace*{1em}{\renewcommand{\arraystretch}{1}%
+  \begin{tabular}{@{}m{5mm}@{\hspace{1em}}m{0.25\textwidth}m{0.58\textwidth}@{}}
+    \outrow{1}{sec1}{Question and data}{Signals, backtest design and publication lags}
+    \outrow{2}{sec2}{Machine learning}{Trained models against a fixed benchmark}
+    \outrow{3}{sec3}{Diagnosis}{Training data, learned positions, control experiment}
+    \outrow{4}{sec4}{Remedies}{Mirroring and sign restrictions}
+    \outrow{5}{sec5}{Conclusion}{Main findings and implications}
+    & \hyperlink{backup}{\color{lightblue}\small Appendix} & {\color{white}\footnotesize Statistical power, model size, RL set-up, data checks, regimes}\\
+  \end{tabular}}
+  \note{The talk has five parts. Question and data: what we ask, the three
+  signals and the benchmark, how we test, and which numbers investors really had on
+  each date and what that does to macro momentum. Machine learning: whether models that learn from
+  the data beat a fixed rule; they do not. Diagnosis: why they lose, checking the data, the models and
+  our code. Remedies: two ways to stop the models from learning the wrong patterns. Conclusion: our
+  main findings and what we take away. The first slide of each part names the part
+  and its topic.}
 \end{frame}
 }
 
-% ================================================================ 1 Setup
-\section[Setup]{Setup}
-\subsection{The question}
-\begin{frame}[label=sec1]{What can machine learning learn from bond data since 1990?}\relax
-  {\footnotesize From 1990 to about 2020 bond yields fell, so bonds went up almost every year; after 2021 inflation caused the largest bond drawdown in decades. We give deep learning and reinforcement learning the economic signals investors actually had, and ask what they learn.\par}
-  \vspace{1.5ex}
-  \subhead{The signal we give them: macro momentum}
-  \centering
-  \begin{tikzpicture}[
-      box/.style={draw=boxedge,fill=boxgrey,rounded corners=2pt,minimum height=1.05cm,text width=2.25cm,align=center,font=\scriptsize},
-      arr/.style={-{Stealth[length=2mm]},line width=0.7pt,color=ink2}]
-    \node[box] (a) {Growth and inflation\\ trending up};
-    \node[box,right=0.4cm of a] (b) {Central banks tighten,\\ inflation risk rises};
-    \node[box,right=0.4cm of b] (c) {Bond yields rise};
-    \node[box,right=0.4cm of c,fill=navy,draw=navy,text=white] (d) {Bond prices fall:\\ \textbf{go short bonds}};
-    \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
-  \end{tikzpicture}\par
-  \vspace{0.6ex}{\footnotesize\color{ink2}\ldots and the reverse: falling growth and inflation $\to$ go long bonds. This trading rule is \textbf{macro momentum}.\par}
-  \vspace{2ex}\raggedright
-  \begin{columns}[T]
-  \begin{column}{0.5\textwidth}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item \textbf{What we trade:} 10-year government bonds of the US, Germany and the UK, monthly 1990--2026, each scaled to 10\% annual risk
-    \item \textbf{What is known:} macro momentum pays across asset classes\footnote[frame]{J. Brooks, ``A Half Century of Macro Momentum,'' AQR Capital Management white paper.}; carry and trend work in bonds
+% ================================================================ 1 Motivation
+\section[Question and data]{Question and data}
+\subsection{Question}
+\begin{frame}[label=sec1]{Research question: thirty years of falling yields, then a shock}\relax
+  {\centering\includegraphics[width=\linewidth]{yields.pdf}\par}
+  \figcap{1}{Average 10-year government bond yield of the US, Germany and the UK, monthly, 1990--2026. Shaded: 2021--24. The labels give the Sharpe ratio (return per unit of risk) of simply holding the bonds.}
+  \vspace{1ex}
+  \begin{itemize}\setlength{\itemsep}{0.6ex}
+    \item We trade the 10-year government bonds of the US, Germany and the UK once a month, with data from 1990 to 2026.
+    \item From 1990 to about 2020 yields fell, so bond prices rose almost every year. In 2021--24 inflation caused the largest bond losses in decades.
   \end{itemize}
-  \end{column}
-  \begin{column}{0.47\textwidth}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item \textbf{What we add:} we rebuild the signal from the data \emph{as first published}, not today's revised numbers
-    \item When a model fails, we open it up and ask what it learned instead
-  \end{itemize}
-  \end{column}
-  \end{columns}
-  \note{Our question: what can machine learning actually learn from bond data since 1990? For thirty
-  years bond yields fell, so bonds went up almost every year; then inflation after 2021 caused the
-  largest bond drawdown in decades. That is a hard test for anything that learns from history.
-  The signal we hand the models is macro momentum. When growth and inflation have been rising, central banks tend to
-  tighten and investors demand more compensation for inflation risk, so yields rise and bond prices
-  fall. Macro momentum turns this into a trading signal: short bonds when growth and inflation trend
-  up, long when they trend down. We test it on 10-year government bonds of the US, Germany and the
-  UK. Economic data are published with a delay and revised for years afterwards, so we ask whether
-  the signal still works with the data as they were available. After 2021 this became a live
-  question: inflation drove a very large bond drawdown.}
+  \par\vfill\keybox{Our question}{Using only the information investors had on each date, can neural networks and reinforcement-learning agents beat a simple fixed rule? And what do they actually learn?}\vspace{0.2ex}
+  \note{We trade the 10-year government bonds of the US, Germany and the UK, once a month, with
+  monthly data from 1990 to 2026. The chart shows the average yield of the three. From 1990 to about
+  2020 yields fell, and when yields fall bond prices rise, so simply holding bonds paid almost every
+  year: a Sharpe ratio, that is return per unit of risk, of 0.71 from 2000 to 2014. Then inflation
+  came back, yields jumped, and from 2021 to 2024 holding bonds had a Sharpe ratio of minus 0.96, the
+  largest bond losses in decades. Any model trained on this history sees mostly the good years. So
+  our question is: if we give neural networks and reinforcement-learning agents only the economic
+  signals that investors really had on each date, can they trade better than a simple fixed rule, and
+  what do they actually learn? First, the signals and that fixed rule.}
 \end{frame}
 
-\begin{frame}{Our answer in three findings}\relax
-  \centering\footnotesize\renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
+\subsection{Set-up}
+\begin{frame}[label=datasig]{Signals and benchmark}\relax
+  \lead{To answer the question, the models need signals to learn from, and we need a simple rule to compare them with.}
+  {\centering\footnotesize\renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}>{\raggedright\arraybackslash}p{0.29\textwidth}@{}}
     \toprule
-    Finding & Evidence & Slides\\
+    Signal & Says ``buy bonds'' when \ldots & Economic reason\\
     \midrule
-    \textbf{1.\ When the data arrive matters more than how they are later revised} & Macro momentum, Sharpe 2021--24: \textbf{0.17} with the data as published (industrial production 3 months old, inflation 2), \textbf{0.57} with the same first-published data one month newer, 0.09 with today's corrected data for the same months as real time & 8--10\\
-    \textbf{2.\ The models learned the period, not the signal} & The simple signal average (\textbf{0.38} test Sharpe) beats every trained model; \textbf{all 9} trained models bet against macro momentum & 11--14\\
-    \textbf{3.\ The algorithms work when the data allow it; mirroring fails if an input gives the period away} & In simulated markets the deep Q-network captures \textbf{77--86\%} of the ideal Sharpe; a mirrored network that sees the yield level is still long \textbf{89\%} of the time & 15--16\\
-    \bottomrule
-  \end{tabular}\par
-  \tabcap{1}{Sharpe ratio = annual return divided by annual volatility, net of 2~bp trading costs; 0.3--0.5 is respectable for one bond signal. Test period: 2015 onward. Simulation: 75 asset-years of training data.}
-  \par\vfill{\centering\colorbox{boxgrey}{\parbox{0.96\textwidth}{\vspace{0.6ex}\footnotesize
-    {\usebeamercolor[fg]{structure}\textbf{Lesson:}} in short samples, impose economic structure (signs, simple averages) instead of estimating it.\vspace{0.6ex}}}\par}\vspace{0.4ex}
-  \note{Here is the whole talk in three findings. One: when the data arrive matters more than how
-  they are later revised. With the data as they appeared, macro momentum earned 0.17 in 2021 to 24;
-  the same first-release data one month earlier earn 0.57; today's revised data at the same delay
-  earn 0.09. Two: the models learned the period, not the signal. The simple average of macro, carry
-  and trend, which estimates nothing, earned 0.38 in the test period and beat every trained model,
-  and all nine trained models ended up betting against macro momentum, because in their training
-  data bonds went up and macro momentum had the wrong sign. Three: the algorithms themselves work
-  when the data allow it. In simulated markets with a stable signal the deep Q-network gets 77 to 86
-  percent of the best possible Sharpe ratio. And the standard fix for the bull-market bias,
-  mirroring, fails if an input such as the yield level tells the model which period it is in. The
-  lesson: in short samples, impose economic structure instead of estimating it.}
-\end{frame}
-
-\subsection{Data and models}
-\begin{frame}[label=datasig]{Data and signals}\relax
-  \begin{columns}[T]
-  \begin{column}{0.44\textwidth}
-  \subhead{Real-time data (all free)}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item US macro: the ALFRED vintage available at every month-end since 1988
-    \item Germany and UK macro: every monthly edition of the OECD revisions database since 1999
-    \item Returns: 10-year zero-coupon bonds from Fed, Bundesbank and Bank of England curves
-    \item Panel: 3 countries $\times$ 442 months
-  \end{itemize}
-  \end{column}
-  \begin{column}{0.53\textwidth}
-  \subhead{Three signals}
-  {\footnotesize\renewcommand{\arraystretch}{1.25}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.68\linewidth}@{}}
-    \toprule
-    Signal & Definition\\
-    \midrule
-    Macro momentum & 12-month change in year-over-year growth (industrial production) and inflation (CPI); rising $\to$ short bonds\\
-    Carry\footnote[frame]{R. Koijen, T. Moskowitz, L. Pedersen and E. Vrugt, ``Carry,'' \textit{Journal of Financial Economics} 127(2) (2018).} & What the bond earns if the yield curve does not move\\
-    Trend\footnote[frame]{T. Moskowitz, Y. Ooi and L. Pedersen, ``Time Series Momentum,'' \textit{Journal of Financial Economics} 104(2) (2012).} & The bond's own return over the past 12 months\\
+    Macro momentum\footnote[frame]{J. Brooks, ``A Half Century of Macro Momentum,'' AQR Capital Management white paper.} & growth (industrial production) and inflation fell over the past year & central banks ease, yields fall\\
+    Carry\footnote[frame]{R. Koijen, T. Moskowitz, L. Pedersen and E. Vrugt, ``Carry,'' \textit{Journal of Financial Economics} 127(2) (2018).} & the bond earns more than cash if rates stay where they are & holding it earns income\\
+    Trend\footnote[frame]{T. Moskowitz, Y. Ooi and L. Pedersen, ``Time Series Momentum,'' \textit{Journal of Financial Economics} 104(2) (2012).} & the bond rose over the past 12 months & price moves tend to continue\\
     \bottomrule
   \end{tabular}\par}
-  \tabcap{2}{Each signal is standardised with past data only.}
-  \end{column}
-  \end{columns}
-  \vspace{1.5ex}
-  {\centering\hyperlink{validation}{\beamergotobutton{How we checked the data}}\par}
-  \note{We collect the macro data as they were published at each month-end: ALFRED vintages for the
-  US, every monthly edition of the OECD revisions database for Germany and the UK, and central-bank
-  zero curves for returns. From these we build three signals: macro momentum, the 12-month change
-  in growth, measured by industrial production, and in inflation, measured by CPI, with the sign flipped because rising growth and inflation are
-  bad for bonds; carry, what the bond earns if the yield curve does not move; and trend, the bond's
-  own past-year return.}
-\end{frame}
-
-\begin{frame}[label=models]{Three layers of models, one simple benchmark}\relax
-  \centering\footnotesize\renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.3\textwidth}@{}}
-    \toprule
-    Layer & Models & Learns\\
-    \midrule
-    1.\ Linear & OLS and Ridge forecasts; one-asset version of the Lecture~5 trading rule & A forecast of next month's return\\
-    2.\ Deep learning & Feedforward network; LSTM on raw real-time sequences; network trained directly on the Sharpe ratio & A forecast, or a position\\
-    3.\ Reinforcement learning & Tabular Q-learning; model-based planner; deep Q-network\footnote[frame]{V. Mnih et al., ``Human-level control through deep reinforcement learning,'' \textit{Nature} 518 (2015).} & A trading policy, with costs\\
-    \midrule
-    \textbf{Benchmark} & \textbf{Simple average of the three signals} & \textbf{Nothing: signs from economics}\\
-    \bottomrule
-  \end{tabular}\par
-  \tabcap{3}{All inputs are real-time and every model is refitted each January. Most models use the three signals (some add yield-curve factors); the LSTM reads raw real-time sequences instead.}
+  \tabcap{1}{Inflation = consumer prices. Each signal also says ``sell'' in the opposite case, and is scaled using past data only.}
   \vspace{1ex}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}\raggedright
-    \item When a model fails we open it up: we regress its positions on the signals to see what it learned
-    \item A simulation lab then asks whether the agents can learn a signal we know is there
+  \begin{itemize}\setlength{\itemsep}{0.6ex}
+    \item Macro momentum is about growth and inflation, not bond prices: when both rose over the past year, it says ``sell bonds''.
+    \item Every signal uses only numbers already published on that date; we show below why this matters.
   \end{itemize}
-  {\centering\hyperlink{rlsetup}{\beamergotobutton{The RL problem in detail}}\par}
-  \note{Three layers of models of increasing complexity trade the signals. Every model is refitted
-  every January and judged after costs against the simplest possible benchmark, the average of the
-  three signals, which estimates nothing. When a model fails, we open it up and ask what it learned,
-  and we use a simulation lab to check whether the agents themselves work.}
+  \vspace{0.3ex}{\hfill\hyperlink{validation}{\beamergotobutton{How we checked the data}}\par}
+  \vfill
+  \keybox{Benchmark: the signal average}{the three signals with equal weights, each direction set by economic theory. No parameter is estimated from the data; all models are evaluated against it.}\vspace{0.2ex}
+  \note{We use three well-known signals. Macro momentum says buy bonds when growth, measured by
+  industrial production, and inflation have fallen over the past year. The reason: central banks
+  then ease and yields fall, so bond prices rise. AQR finds this pays across markets. Note that the
+  momentum is in growth and inflation, not in bond prices: when growth and inflation rose over the
+  past year, it says sell. Carry says buy when the bond earns more than cash if interest rates simply
+  stay where they are: you are paid to hold it. Trend says buy when the bond has gone up over the past
+  twelve months, because prices tend to keep trending. Each signal says sell in the opposite case. Our
+  benchmark is the signal average: add the three signals with equal weights, each direction fixed in
+  advance by economics. It estimates nothing from the data, and every model has to beat it. Every
+  signal uses only the numbers that had been published by that date, which we call real-time data;
+  a few slides on we show where those numbers come from. Next: how we test the models without letting them see
+  the future.}
 \end{frame}
 
-\subsection{Evaluation}
-\begin{frame}{How we test: no look-ahead}\relax
-  \centering
+\begin{frame}{Backtest design: only past data at every date}\relax
+  \lead{A fair comparison lets every strategy use only information it could have had on each date. This is how we test models and benchmark alike.}
+  \vspace{2ex}
+  {\centering
   \begin{tikzpicture}[x=0.29cm,y=1cm]
     \fill[lightblue!20] (10,-0.25) rectangle (25,0.25);
-    \fill[titleblue!35] (25,-0.25) rectangle (36.8,0.25);
-    \draw[line width=1pt,color=ink2] (0,0)--(36.8,0);
-    \foreach \x/\yr/\lab in {0/1990/Data start,10/2000/Out-of-sample,25/2015/Test period,31/2021/Inflation shock,36.8/2026/Oct 2026}{
-      \fill[navy] (\x,0) circle (2.5pt);
-      \node[below=0.28cm,font=\footnotesize\bfseries,text=navy] at (\x,0) {\yr};
-      \node[below=0.66cm,font=\tiny,text=ink2] at (\x,0) {\lab};}
-    \node[above=0.26cm,font=\footnotesize] at (17.5,0) {validation 2000--14};
-    \node[above=0.26cm,font=\footnotesize] at (30.9,0) {test 2015+};
-  \end{tikzpicture}\par
-  \vspace{2ex}\raggedright
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item \textbf{Walk-forward:} every model is refitted each January on rows up to the previous month (Lecture~10)
-    \item \textbf{Real-time:} signals standardised with past data only; US ALFRED vintages; German and UK OECD editions (Lecture~2)
-    \item \textbf{Metrics:} $R^2$ against the historical mean; Sharpe ratio net of 2~bp; HAC $t$-statistics; turnover
-    \item \textbf{Selection:} variants are chosen on 2000--2014 only
+    \fill[gonegrey] (25,-0.25) rectangle (36.8,0.25);
+    \fill[navy] (31,-0.25) rectangle (35,0.25);
+    \draw[line width=0.8pt,color=ink2] (0,0)--(36.8,0);
+    \foreach \x/\yr/\lab in {0/1990/Data start,10/2000/Models start trading,25/2015/Test starts,31/2021/Inflation shock,36.8/2026/Data end}{
+      \fill[white] (\x,0) circle (2.5pt); \draw[navy,line width=0.8pt] (\x,0) circle (2.5pt);
+      \node[below=0.28cm,font=\footnotesize,text=navy] at (\x,0) {\yr};
+      \node[below=0.66cm,font=\scriptsize,text=ink2] at (\x,0) {\lab};}
+    \node[above=0.26cm,font=\footnotesize] at (17.5,0) {choose model versions 2000--14};
+    \node[above=0.26cm,font=\footnotesize] at (30.9,0) {test period 2015 on};
+  \end{tikzpicture}\par}
+  \figcap{2}{Light blue: years used to pick among model versions. Grey: test period. Navy: the 2021--24 inflation shock.}
+  \vspace{3ex}
+  \begin{itemize}\setlength{\itemsep}{1ex}
+    \item Every January we refit each model on all data up to then, so its training sample grows each year, and let it trade the next 12 months.
+    \item The test period runs from January 2015 to September 2026 and includes the 2021--24 inflation shock. We score by Sharpe ratio after trading costs of 2~bp (0.02\%) per trade.
   \end{itemize}
-  \takeaway{2015 onward, including the 2021--24 inflation shock, is never used to select the reported model.}
-  \note{Every model is refitted every January on data up to the previous month, so all training
-  targets are realised before the test year. All standardisation uses expanding windows. The
-  selection rule uses 2000 to 2014 only; 2015 onward is the test period, and 2021 to 24 is the
-  regime of interest. To be straightforward: we did look at test results when deciding which
-  further variants to try, such as mirroring, so the test period was not used to select the
-  reported model but it is not untouched. Costs are 2 basis points per unit of notional traded.}
+  \takeaway{For models with several versions (for example network size or RL settings), we report the version that did best in 2000--2014. The 2015--2026 test results played no part in that choice.}
+  \note{How we test, in one picture. Data start in 1990. The models start trading in 2000. Every
+  January we refit each model on all data up to then, so the training sample grows each year, and it
+  trades the next twelve months; it never sees the future. Where we tried several versions of a model,
+  we picked the one we report using 2000 to 2014 only. From January 2015 to September 2026 is the test
+  period, in grey, and inside it the 2021 to 24 inflation shock, in navy. We score everything by the
+  Sharpe ratio after trading costs of 2 basis points, that is 0.02 percent of every position change.
+  So the test years were never used to pick the model we report. One caveat: we did look
+  at test results when deciding which further variants to try, such as the remedies at the end of the
+  talk, so the test years are not completely untouched. Only past data at every date also means only
+  data that had already been published. That is harder than it sounds, as the next slides show.}
 \end{frame}
 
-% ================================================================ 2 Real-time signal
-\section[Finding 1: data timing]{Finding 1: when the data arrive}
-\subsection{Real-time performance}
-\begin{frame}[label=sec2]{In real time, macro momentum lost money; carry did the work}\relax
-  {\centering\includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{cumulative.pdf}\par}
-  \figcap{1}{Cumulative net return from 2000, built from real-time data only. Equal-weight US, Germany, UK; 10\% volatility target per country; net of 2~bp. Shaded: test period.}
-  \takeaway{On its own, real-time macro momentum is weak; combined with carry and trend it helps.}
-  \note{Cumulative net returns from 2000, all built from real-time data. Carry is the steady earner.
-  Macro momentum lost money through the long rise in bond prices and recovered only partly in 2022.
-  The three-signal average has the best balance of return and drawdown among the 12-month signals.}
-\end{frame}
-
-\subsection{Timing vs.\ revisions}
-\begin{frame}{One month of delay, not revisions, explains the backtest gap}\relax
-  {\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{timing.pdf}\par}
-  \figcap{2}{Sharpe ratio of 12-month macro momentum, all three countries, in four versions of the German and UK data (the US data are the same in all four). Ages hold in 80\% of country-months.}
+% ================================================================ 2 Real-time data
+\subsection{Returns}
+\begin{frame}[label=datastart]{Cumulative net returns with data as published at the time, 2000--2026}\relax
+  \lead{Using only information available on each date also means using only numbers already published. We first run the signals with the data as published at the time.}
+  {\centering\includegraphics[width=0.96\linewidth]{cumulative.pdf}\par}
+  \figcap{3}{Cumulative net return in \%, from January 2000. US, Germany and UK weighted equally; each strategy scaled to 10\% annual risk; after 2~bp trading costs.}
   \vspace{0.5ex}
-  \begin{columns}[T]
-  \begin{column}{0.5\textwidth}
-  \setbeamerfont{itemize/enumerate body}{size=\scriptsize}
   \begin{itemize}
-    \item \textbf{(a) Real time:} at each month-end, the OECD edition of that month: industrial production 3 months old, inflation 2 months old (on 30 Sep 2022: June and July)
-    \item \textbf{(b)} The same months, but today's corrected numbers: \textbf{0.09}, no better than (a)'s \textbf{0.17}. Corrections do not matter
+    \item Macro momentum alone lost money until 2022, while carry earned steadily.
+    \item The signal average had the smallest falls (worst about 10\%, carry 14\%).
   \end{itemize}
-  \end{column}
-  \begin{column}{0.47\textwidth}
-  \setbeamerfont{itemize/enumerate body}{size=\scriptsize}
-  \begin{itemize}
-    \item \textbf{(c)} The same first-published numbers, one month newer (2 and 1 months old), as the national statistics offices had already published them: \textbf{0.57}
-    \item \textbf{(d) The usual backtest:} today's corrected numbers, 2 and 1 months old: \textbf{0.74}
-  \end{itemize}
-  \end{column}
-  \end{columns}
-  \takeaway{When the data arrive matters more than how they are later revised: (c) earned 3.9\% a year more than (a) in 2021--24 ($t = 1.2$, not significant).}
-  \note{The most important slide. We rebuilt the signal from the data as published: ALFRED vintages
-  for the US and every OECD edition since 1999 for Germany and the UK. The standard backtest, with
-  today's revised data at the usual publication lag, looks excellent in 2021 to 24: 0.74 against
-  0.17. But those two versions differ in two ways. So we separate them. Take today's revised numbers
-  for exactly the months each edition contained: 0.09, no better than real time. Revisions did not
-  matter. Now take the first-release numbers but use them one month earlier, roughly what an investor
-  following the national statistics offices could have done: 0.57. The whole gap is one month of timeliness.
-  That also means our real-time baseline is conservative, and we say so in the report. Two
-  cautions. The gap is not statistically significant on four years of data: 3.9 percent a year,
-  t of 1.2. And timing cuts both ways: with the fresher data the 3-month version of the signal
-  falls from 0.61 to 0.27 in the test period, while the signal average barely moves, 0.38 to 0.40.
-  So a single macro result is fragile to one month of timing; the average is not. If asked whether
-  our real-time result is too pessimistic: for the 12-month signal, yes, somewhat; for the
-  conclusions about the models, no, because the signal average is unchanged.}
+  \takeaway{With the data available at the time, macro momentum alone is weak; standard backtests, which use today's data, show it much stronger.}
+  \note{Now the data. First, the returns when every strategy uses only the numbers that
+  had been published at the time. Each line adds up one strategy's monthly returns since 2000. The red
+  line is macro momentum on its own: it lost money for most of the period, because bond prices rose
+  almost every year and a signal that sometimes goes short loses in a rising market. Most of its gain
+  came in 2022, when inflation surged and bonds fell, and that recovered only part of the earlier loss:
+  it ends at minus 8. Carry, the dark line, is the steady earner and ends at plus 73. Trend was below
+  zero until 2022 and then jumped. The thick blue line is our benchmark, the signal average: one third
+  each of macro momentum, carry and trend. It is close to flat while macro momentum loses, then gains in
+  2022, and its worst fall since 2000, about 10 percent, is smaller than carry's 14 percent. So with
+  real-time data, macro momentum on its own is weak. Yet standard backtests, which simply download
+  today's data, show it much stronger. The next two slides explain why, starting with when the numbers
+  are published.}
 \end{frame}
 
-\subsection{Regimes}
-\begin{frame}{The signals pay off when inflation is high}\relax
-  \begin{columns}[c]
-  \begin{column}{0.58\textwidth}
-    {\centering\includegraphics[width=\linewidth]{regimes.pdf}\par}
-    \figcap{3}{Sharpe ratio by real-time inflation regime; country-months, out-of-sample from 2000.}
-  \end{column}
-  \begin{column}{0.4\textwidth}
-    {\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.66\linewidth}r@{}}
-      \toprule
-      Alpha of macro momentum over carry and trend, test period & 1.4\%\\
-      \quad $t$-statistic & 1.0\\
-      Signal average, high-inflation group ($k$-means) & 1.07\\
-      \bottomrule
-    \end{tabular}\par}
-    \tabcap{4}{Alpha in \% a year. The $k$-means groups (Lecture~15) are formed after the fact, so they are not the same months as the 3\% split in the chart.}
-  \end{column}
-  \end{columns}
+\subsection{Data timing}
+\begin{frame}{Publication lag: what was known on 30 September 2022}\relax
+  \lead{Standard backtests use today's data, which differ from ours in two ways. The first is timing: growth and inflation are published with a delay.}
+  \begin{enumerate}\setlength{\itemsep}{0.5ex}
+    \item The German statistics office publishes July industrial production in September: collecting the data takes time.
+    \item August inflation is quicker to collect, so it is also published in September.
+    \item The OECD copies both numbers into its database one month later, in October.
+    \item On 30 September, the German website already has July and August; the OECD database does not yet.
+  \end{enumerate}
+  \vspace{0.4ex}
+  {\footnotesize\renewcommand{\arraystretch}{1.1}
+  \begin{wtab}{Xrr}
+    \toprule
+    On 30 September 2022, newest month in \dots & Industrial production & Inflation \\
+    \midrule
+    US data (ALFRED archive) & August & August \\
+    German statistics office website & July & August \\
+    OECD database, September edition & June & July \\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{2}{The UK works the same way. The US needs no fix: ALFRED, the St.\ Louis Fed's archive, stores each US number with the day it was published. These delays are the usual case (80\% of German and UK months).}
   \vspace{1ex}
-  {\centering\hyperlink{regimetab}{\beamergotobutton{All strategies by regime}}\par}
-  \takeaway{The signals pay off in the high-inflation regime, exactly when always-long bonds lose.}
-  \note{Split by real-time inflation: trend and the signal average earn their returns when inflation
-  is above 3 percent; always-long bonds lose. Macro momentum helps a little. The spanning regression
-  gives macro a test-period alpha over carry and trend of 1.4 percent a year, with a t of 1.0: weak.}
+  \did{no archive keeps the German and UK offices' own releases, so we use the OECD database as it was published each month (every edition since 1999).}
+  \takeaway{Our German and UK data are one month older than what an investor could read on the national websites.}
+  \note{Why do standard backtests look better? It starts with how the numbers are released. Growth and
+  inflation come out with a delay, so the newest number is never the current month. Take Germany on 30
+  September 2022. Germany measures its industrial production for July. Collecting the data takes time,
+  so the German statistics office publishes the July number in September. Germany also measures its
+  inflation for August. Inflation is quicker to collect, so the August number also comes out in
+  September. The OECD copies both numbers into its own database one month later, in October. So on 30
+  September the German website has July industrial production and August inflation, but the OECD
+  database does not have them yet: its newest numbers are June and July. We have to use the OECD
+  database, because nobody archives the German and UK offices' own releases, while every monthly OECD
+  edition since 1999 is stored. That makes our German and UK data one month older than what an investor
+  reading the national websites had. The US needs no fix: ALFRED, the St. Louis Fed's archive, stores
+  every US number with the day it was published. The UK works like Germany, and these delays are the
+  usual case, in 80 percent of German and UK months. The next slide asks what that one month is worth,
+  and compares it with the other difference to standard backtests: revisions.}
+\end{frame}
+
+\begin{frame}{Why standard backtests look better: timing, not revisions}\relax
+  \lead{The second difference is revisions: statistics offices correct numbers after publishing them. To see which difference matters, we start from our data (a) and change one thing at a time.}
+  {\footnotesize\renewcommand{\arraystretch}{1.2}
+  \begin{wtab}{Xlcrr}
+    \toprule
+    Version & What changes vs.\ (a) & Tradable? & \gtwo{Sharpe}{2021--24} & \gtwo{Sharpe}{test 2015+} \\
+    \midrule
+    \rowcolor{rowblue}\textbf{(a) Our data} & -- & yes & \textbf{0.17} & \textbf{0.26} \\
+    (b) Corrected values & revisions only & no & 0.09 & 0.14 \\
+    (c) One month sooner & timing only & yes & 0.57 & 0.38 \\
+    (d) Standard backtest & both & no & 0.74 & 0.46 \\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{3}{12-month macro momentum, US, Germany and UK; after 2~bp trading costs. (a) uses the OECD database; (b) today's corrected values; (c) the numbers as first published, one month sooner. Only the German and UK data differ. Tradable: an investor could have had these numbers on the day. (c) uses next month's OECD edition as a stand-in for the national releases.}
+  \vspace{1.2ex}
+  \begin{itemize}\setlength{\itemsep}{0.8ex}
+    \item \textbf{Revisions:} statistics offices correct numbers months after first publishing them. Using today's corrected values does not help: 0.17 to 0.09.
+    \item \textbf{Timing:} using the numbers one month sooner, as the national offices published them, lifts the Sharpe ratio from 0.17 to 0.57.
+    \item The timing gain, 3.9\% a year in 2021--24, is not statistically significant ($t = 1.2$; only four years).
+  \end{itemize}
+  \takeaway{Standard backtests look better mainly because their numbers are one month fresher, not because they are corrected. All further results use (a).}
+  \note{Now we can compare four versions of the same strategy, 12-month macro momentum in all three
+  countries. Only the German and UK data differ; the US data are the same in all four. Version (a) is
+  our real-time data from the OECD database, as on the last slide: on 30 September 2022 it has June
+  production and July inflation, exactly as first published. You could really have traded it. Its
+  Sharpe ratio in 2021 to 24 is 0.17. Version (d), at the bottom, is the standard backtest most people
+  run: download today's data and assume the usual publication delay. That gives July and August, with
+  today's corrected values, and a Sharpe ratio of 0.74. But nobody could have traded it, because the
+  corrections did not exist yet. Version (d) differs from (a) in two ways at once, so we change one
+  thing at a time. Version (b) keeps the timing of (a) but uses today's corrected values, the
+  revisions: 0.09, no improvement. So revisions are not the reason. Version (c) keeps the numbers as
+  first published but one month sooner, as the German website had them: 0.57. So the gap is mostly
+  timing. Version (c) uses the next month's OECD edition as a stand-in for the national release; that
+  edition is exactly one month newer in 69 percent of months, not all, which is why (a) stays our main,
+  provable result. And a caution: the gain from the timing is 3.9 percent a year in 2021 to 24 with a
+  t-statistic of 1.2; four years are too few to call it significant. That settles the data: all further
+  results use version (a), and the signal average is the benchmark to beat. Part 2 asks whether
+  machine learning can do better.}
 \end{frame}
 
 % ================================================================ 3 Machine learning
-\section[Finding 2: models learn the period]{Finding 2: the models learned the period}
-\subsection{Deep learning}
-\begin{frame}[label=sec3]{Deep learning improved accuracy, not portfolios}\relax
-  \centering\footnotesize\renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}lrrrr@{}}
+\section[Machine learning]{Machine learning}
+\subsection{Models}
+\begin{frame}[label=sec2]{Models, inputs and trading rule}\relax
+  \lead{Why machine learning? The signal average fixes all weights and directions in advance. Learned models could weight and combine the signals better and, with reinforcement learning, account for trading costs.}
+  \did{every January we refit each model on all data up to then. It trades the next 12 months at 10\% annual risk with 2~bp costs, and we score it by its test-period Sharpe ratio.}
+  {\scriptsize\renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X}
     \toprule
-    Model & $R^2$ test, \% & Sharpe to 2014 & Sharpe test & Months long\\
+    Model & What it learns & Inputs\\
     \midrule
-    Feedforward network & 0.39 & 0.18 & 0.05 & --\\
-    LSTM on raw sequences & \mns 0.01 & \mns 0.16 & \mns 0.08 & --\\
-    Network trained on Sharpe & -- & 0.75 & \mns 0.12 & 99\%\\
-    \quad + mirrored training & -- & 0.66 & \mns 0.15 & 89\%\\
-    \quad + mirror, no yield-curve inputs & -- & 0.30 & \mns 0.35 & 51\%\\
+    \multicolumn{3}{l}{\usebeamercolor[fg]{structure}\textbf{Forecast next month's return}, then trade it with a fixed rule}\\
+    Linear regression (OLS, ridge) & one weight per input & 3 signals + 5 related series$^{*}$ (8 inputs)\\
+    Feedforward network & nonlinear combinations & the same 8 inputs\\
+    LSTM & patterns over time & last 12 months of growth, inflation, carry, trend, returns\\
     \midrule
-    \textbf{Signal average (no estimation)} & -- & -- & \textbf{0.38} & --\\
+    \multicolumn{3}{l}{\usebeamercolor[fg]{structure}\textbf{Choose the position directly}}\\
+    Network trained on the Sharpe ratio & the position itself & the same 8 inputs\\
+    Reinforcement learning: Q-learning, planner, deep Q-network & a trading policy & the three signals, current position\\
     \bottomrule
-  \end{tabular}\par
-  \tabcap{5}{$R^2$ against the historical mean, easy to beat after 2015 (a zero forecast scores +2.9\%); no model beats it in a Diebold--Mariano test (network $t = 0.5$). Networks trade from Dec 2004 (LSTM Dec 2005). Net of 2~bp.}
-  \vspace{1ex}\raggedright
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item The Sharpe-trained network is long in \textbf{99\%} of test months: it learned ``bonds go up''
-    \item Even the forecasting network: trading the \emph{level} of its forecast earns 0.66 before 2015 and \mns 0.08 after
+  \end{tabularx}\par}
+  \tabcap{4}{$^{*}$3-month macro momentum, growth, inflation, yield level and yield slope. Fixed rule: long when the forecast is above the model's own past average, short when below; the position changes only when the gain beats the trading cost. Deep Q-network as in Mnih et al.\footnote[frame]{V. Mnih et al., ``Human-level control through deep reinforcement learning,'' \textit{Nature} 518 (2015).}}
+  \vfill{\hfill\hyperlink{rlsetup}{\beamergotobutton{The RL problem in detail}}\par}\vspace{0.5ex}
+  \note{So far the signal average, which estimates nothing, earns 0.38 in the test period. But it fixes
+  every weight and direction in advance. Models that learn from the data could weight the signals
+  better, combine them nonlinearly, and, for reinforcement learning, trade with costs in mind. So the
+  natural next question is whether models that learn from the same data can do better. Every model
+  is treated the same way: every January we refit it on all data up to then, using only numbers
+  published by that date; it trades the next twelve months at 10 percent annual risk, pays 2 basis
+  points per trade, and is scored by its Sharpe ratio in the test period, exactly like the signal
+  average. The table splits the models into two groups: those that forecast next month's return, and
+  those that choose the position directly. Linear regression, OLS and ridge, and a
+  feedforward network forecast next month's return from eight inputs: our three signals plus 3-month
+  macro momentum, growth, inflation, and the level and slope of the yield curve. The LSTM reads the
+  last twelve months of the raw series instead. A forecast becomes a position by a cost-aware rule:
+  long when the forecast is above the model's own past average, short when below, and the position
+  moves only when the gain beats the trading cost. Because a good forecast need not make money, we also
+  train a network that outputs the position directly, trained on the Sharpe ratio. And three
+  reinforcement-learning agents, Q-learning, a planner and a deep Q-network, see the signals and their
+  own current position, choose a position, and pay trading costs while learning. Next, the results.}
+\end{frame}
+
+\subsection{Results}
+\begin{frame}[t,label=results]{Test-period results: no model beats the signal average}\relax
+  \lead{With models and benchmark defined, we compare them on the same test years, 2015--2026.}
+  {\footnotesize\renewcommand{\arraystretch}{1.05}
+  \begin{wtab}{Xr}
+    \toprule
+    Strategy & Sharpe ratio, test period \\
+    \midrule
+    \rowcolor{rowblue}\textbf{Signal average} (fixed rule, nothing estimated) & \textbf{0.38} \\
+    \midrule
+    Best of 18 RL variants (known only after the test) & 0.30 \\
+    RL agent picked on 2000--2014 data (the planner) & 0.17 \\
+    Feedforward network & 0.05 \\
+    LSTM & \mns 0.08 \\
+    Network trained on the Sharpe ratio & \mns 0.12 \\
+    \midrule
+    Always long bonds & \mns 0.20 \\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{5}{After 2~bp trading costs; each model refit every January on the data up to then. $R^2$: how much smaller the squared forecast errors are than when always predicting the historical average.}
+  \vspace{0.8ex}
+  \begin{itemize}\setlength{\itemsep}{0.4ex}
+    \item The RL agent we would have picked on 2000--2014 data earned 0.17; the best of 18 (0.30) is known only after the test.
+    \item The feedforward network forecast best, but barely ($R^2$ = 0.39\%), and earned 0.05: a better forecast did not mean better trades.
+    \item The network trained on the Sharpe ratio was long in 99\% of test months: it learned the upward drift of bond prices.
   \end{itemize}
-  {\centering\hyperlink{complexity}{\beamergotobutton{Do bigger models help?}}\par}
-  \takeaway{A better forecast did not make a better portfolio; no network beats the signal average.}
-  \note{The feedforward network has the best out-of-sample R squared of the networks and the
-  unrestricted regressions, 0.39 percent in the test period, but its test Sharpe is only 0.05. And that R squared is small:
-  after 2015 the historical average was a stale bull-market number, and a forecast of zero would
-  have scored 2.9 percent. A Diebold-Mariano test cannot tell the network from the historical
-  average: t of 0.5. Lecture 13 warns that a better forecast need not make more money, so we
-  also trained the network directly on the Sharpe ratio. It simply went long, in 99 percent of
-  test-period months: great until 2014, losses after. Mirrored training barely helped, it was still
-  long 89 percent of the time, because the yield-level input tells the network it is in the bull
-  market. Without the yield-curve inputs the long bias disappears, and so does the performance.}
+  {\hfill\hyperlink{complexity}{\beamergotobutton{Do bigger models help?}}\par}
+  \note{Here is the test, January 2015 to September 2026. These years were never used to pick a model.
+  The numbers are Sharpe ratios after trading costs. At the top is our benchmark, the signal average:
+  the three signals with equal weights, each direction fixed by economics. It learns nothing from the
+  data and earns 0.38. The best of our 18 reinforcement-learning variants gets 0.30, but we only know
+  which one is best after seeing the test results, so 0.30 is flattering. The variant we would really
+  have picked using 2000 to 2014 only, the planner, gets 0.17. The feedforward network made the best
+  forecasts of our networks. Its R squared is 0.39 percent: its squared forecast errors are only 0.39
+  percent smaller than if it always predicted the historical average. Trading it earned 0.05. So a
+  better forecast did not mean better trades. The network trained directly on the Sharpe ratio went
+  long in 99 percent of the test months and earned minus 0.12, close to always long bonds at minus
+  0.20. So the rule that learns nothing beat every rule that learned from data. If someone asks whether
+  bigger models would help, the button leads to the appendix: they do not. Part 3 asks why the models
+  lost, and we start with the data they learned from.}
 \end{frame}
 
-\subsection{Reinforcement learning}
-\begin{frame}{Naive RL learned the bond bull market, not the signals}\relax
-  {\centering\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}p{0.62\textwidth}r@{}}
+% ================================================================ 4 Diagnosis
+\section[Diagnosis]{Diagnosis}
+\subsection{Training data}
+\begin{frame}[label=sec3]{What the training data rewarded, 1993--2014}\relax
+  \lead{Why do the models lose? A model can only learn what its training data reward. So we first look at what the market paid in 1993--2014, the years the models trained on.}
+  {\footnotesize\renewcommand{\arraystretch}{1.05}
+  \begin{wtab}{Xrr}
     \toprule
-    Average risk-scaled monthly bond return in training & +0.18\\
-    Market states with a positive average return in training & 14 of 18\\
-    Beta of the first tabular agents to simply being long bonds & 0.44--0.64\\
-    \bottomrule
-  \end{tabular}\par}
-  \tabcap{6}{The agents' training data, Nov 1995--2014. Risk-scaled: monthly return divided by volatility. 18 states = macro tercile $\times$ trend sign $\times$ carry tercile.}
-  \vspace{1.5ex}
-  \subhead{What we tried (18 variants; selection on 2000--2014 only)}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item \textbf{Mirror augmentation:} training also on a sign-flipped copy of history removes the long bias
-    \item \textbf{Deep Q-network:} continuous signals, frozen target network, early stopping
-    \item \textbf{Simulated data:} a fitted market simulator; also compact states, a risk penalty, a rolling window, higher costs
-  \end{itemize}
-  \takeaway{The agents learned what the training sample rewarded: being long bonds.}
-  \note{In training, the average bond return was strongly positive, 14 of 18 market states had
-  positive means, and those state means had essentially zero correlation with the test period. The
-  tabular agents learned to be long: betas of 0.44 to 0.64 to a long-only position. The cause is
-  the sample, not too little exploration: the planner never explores and is the most long. Lecture 5
-  warns that trends and regime changes weaken historical evidence, and this is that warning in an
-  RL setting.}
-\end{frame}
-
-\begin{frame}{No RL agent beats the signal average}\relax
-  {\centering\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{rl.pdf}\par}
-  \figcap{4}{Net Sharpe ratios at 2~bp, each agent in its first version and with mirrored training. All 18 variants: test \mns 0.37 to 0.30; 2021--24 \mns 0.62 to 0.85.}
-  \takeaway{Best of 18 agents in the test period: 0.30, against 0.38 for the signal average.}
-  \note{Each agent type in its first version and with mirrored training. Mirroring brings the
-  average position to about zero for all three and improves all three in 2021 to 24, when the drift
-  reversed: Q-learning from minus 0.51 to minus 0.09, the planner from minus 0.21 to plus 0.16, the
-  deep Q-network from minus 0.34 to minus 0.18. But over the test period no agent beats the signal
-  average: the best of 18 reaches 0.30 against 0.38. One variant does better in 2021 to 24 alone,
-  0.85, but its validation Sharpe was 0.05, so no rule would have picked it. Our selection rule
-  picked the first planner, which rides the drift.}
-\end{frame}
-
-% ================================================================ 4 Why they fail
-\subsection{What they learned}
-\begin{frame}{What the models learned: bet against macro momentum}\relax
-  \begin{columns}[T]
-  \begin{column}{0.5\textwidth}
-    {\centering\includegraphics[width=\linewidth]{loadings.pdf}\par}
-    \figcap{5}{Each model's standardised positions regressed on the three signals: weight on macro momentum.}
-  \end{column}
-  \begin{column}{0.47\textwidth}
-    {\footnotesize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}lrr@{}}
-      \toprule
-      Coefficient ($t$) & 1993--2014 & 2015+\\
-      \midrule
-      Average return & \textbf{0.16 (2.8)} & \mns 0.02 (\mns 0.2)\\
-      Macro momentum & \mns 0.05 (\mns 1.0) & 0.10 (1.1)\\
-      Carry & 0.05 (1.0) & 0.08 (1.0)\\
-      Trend & 0.02 (0.3) & 0.01 (0.1)\\
-      \bottomrule
-    \end{tabular}\par}
-    \tabcap{7}{Next-month return regressed on the three signals.}
-    \vspace{1.5ex}
-    \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-    \begin{itemize}
-      \item In training, the only reliable pattern was the drift
-      \item Macro momentum had the wrong sign, so all nine trained models learned to bet against it (eight shown; the ninth, an ensemble of deep Q-networks, $-0.28$)
-      \item Caveat: the signal coefficients are not significant, and all models share one sample
-    \end{itemize}
-  \end{column}
-  \end{columns}
-  \takeaway{The signal average cannot make this mistake: it estimates nothing, its signs come from economics.}
-  \note{Why do the agents fail? Look at what the training data contained. Regressing next month's
-  return on the three signals for 1993 to 2014, the only statistically reliable number is the
-  intercept: bonds went up, t of 2.8. Macro momentum has a negative coefficient before 2015 and a
-  positive one after. So all eight models shown here, tabular or neural, forecasting or RL,
-  mirrored or not, put a negative weight on macro momentum, and so does the ninth trained model,
-  an ensemble of deep Q-networks, which is not in the chart. The signal average cannot make this
-  mistake because it estimates nothing: its signs come from economics. Caveat: none of these
-  coefficients is significant, so this describes what the models learned, not a proven change in
-  the world, and because all of them share one sample this is one finding seen nine times.}
-\end{frame}
-
-\section[Finding 3: algorithms vs.\ data]{Finding 3: the algorithms work when the data allow it}
-\subsection{Simulation lab}
-\begin{frame}[label=sec4]{Simulation lab: with a stable signal, the agents learn}\relax
-  {\centering\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{lab.pdf}\par}
-  \figcap{6}{Simulated $z_t = 0.95\,z_{t-1} + e_t$,\; $y_{t+1} = \mu + b\,z_t + u_{t+1}$; test on a separate 300 years; one-signal versions of the agents. Shaded: our real training windows, 12 to 90 asset-years.}
-  \vspace{0.5ex}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item We simulate markets where we know the true signal, in the spirit of the laboratory approach of Lectures 17--18\footnote[frame]{W. Dou, I. Goldstein and Y. Ji, ``AI-Powered Trading, Algorithmic Collusion, and Price Efficiency''; ``Financial Market Fragility in the Era of AI Planning,'' working papers.}
-    \item With 75 asset-years the deep Q-network captures \textbf{77--86\%} of the ideal Sharpe (60--75\% with 25)
-    \item With the exact algorithms used on real data: 71--87\% at 75 asset-years, but only 27--41\% at 25 when the signal is weak
-  \end{itemize}
-  \takeaway{The algorithms work when the relationship is stable: the obstacle on real data is the data.}
-  \note{Are the agents badly built? In the spirit of the Dou, Goldstein and Ji laboratory approach
-  from Lectures 17 and 18, we simulate bond markets where we know the true signal and train
-  simplified one-signal versions of the same agents. With a stable relationship they work: with 75
-  asset-years, the upper end of our data, the deep Q-network captures 77 to 86 percent of the
-  ideal Sharpe ratio at every signal strength, even one as weak as ours. With 25 asset-years,
-  closer to our early refits, it is 60 to 75 percent. We also ran the agents exactly as on real
-  data, epsilon-greedy Q-learning and full-length network training: similar with 75 asset-years,
-  71 to 87 percent, but only 27 to 41 percent with 25 when the signal is weak. So the early refits,
-  and the validation window that chose our RL variant, had too little data for a weak signal. The network trained on the Sharpe ratio also
-  learns the signal in most simulated samples: 14 of 16 at a true Sharpe of 0.4. So on real data the
-  main obstacle is not the algorithm but the stability of the relationship.}
-\end{frame}
-
-\subsection{Mirroring}
-\begin{frame}{Mirroring fails when an input reveals the regime}\relax
-  {\centering\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.5\textwidth}rr@{}}
-    \toprule
-    Experiment & Measure & Without & With\\
+    Coefficient ($t$-statistic) & \gtwo{Training years}{1993--2014} & \gtwo{Test years}{2015 onward} \\
     \midrule
-    Lab: drift in training & Q-learning Sharpe, without / with mirroring (ideal 0.27) & \mns 0.16 & 0.26\\
-    Lab: add an input that reveals the regime & Months long, mirrored deep Q-network, without / with that input & 46\% & 89\%\\
-    Real data & Test months long, mirrored Sharpe-trained network, without / with yield-curve inputs & 51\% & 89\%\\
+    Average return (bonds' upward drift) & \textbf{0.16} (2.8) & \mns 0.02 (\mns 0.2) \\
+    Macro momentum & \textbf{\boldmath\mns 0.05} (\mns 1.0) & \textbf{0.10} (1.1) \\
+    Carry & 0.05 (1.0) & 0.08 (1.0) \\
+    Trend & 0.02 (0.3) & 0.01 (0.1) \\
     \bottomrule
-  \end{tabular}\par}
-  \tabcap{8}{Lab: simulated markets with a drift in training that reverses in testing; averages over simulated samples.}
-  \vspace{1.5ex}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item Mirroring is a prior (``do not bet on the past drift''), not extra model capacity
-    \item It only works if no input lets the model recognise which history it is in
-    \item Yields fell for thirty years: measured against its own past, the yield level averaged 1.3 standard deviations below zero over 1993--2014
-  \end{itemize}
-  \takeaway{Our contribution: mirroring removes the drift bias, unless an input such as the yield level gives the regime away.}
-  \note{Our own contribution. Mirroring adds a sign-flipped copy of history so the drift cannot be
-  learned. In the lab it works: with a drift in training, every agent goes long and loses; with
-  mirroring every agent recovers most of the ideal. But add one input that carries no information
-  and simply sits far below zero, as the yield level did for thirty years, and mirroring fails: the
-  agent can tell the real history from the flipped one, and goes long about 90 percent of the time.
-  That is exactly what our Sharpe-trained network did on real data.}
-\end{frame}
-
-% ================================================================ 5 Remedy and conclusion
-\section[Lesson and limits]{Lesson, limits and conclusion}
-\subsection{Impose structure}
-\begin{frame}[label=sec5]{A remedy: let the data choose the size, not the sign}\relax
-  {\centering\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}p{0.62\textwidth}r@{}}
-    \toprule
-    Model on the three signals & Test Sharpe\\
-    \midrule
-    Regression, weights estimated freely & \mns 0.09\\
-    Regression, each weight restricted to its economic sign & 0.27\\
-    \quad weight on macro momentum set to zero & 24 of 24 refits\\
-    Signal average, all weights fixed in advance & \textbf{0.38}\\
-    \bottomrule
-  \end{tabular}\par}
-  \tabcap{9}{Refitted every January; net of 2~bp. Sign-restricted regression: $t = 0.97$.}
-  \vspace{1.5ex}
-  \setbeamerfont{itemize/enumerate body}{size=\footnotesize}
-  \begin{itemize}
-    \item Non-negative least squares on the three signals\footnote[frame]{J. Campbell and S. Thompson, ``Predicting Excess Stock Returns Out of Sample: Can Anything Beat the Historical Average?,'' \textit{Review of Financial Studies} 21(4) (2008).}: each weight must have the sign economics predicts; refitted every January
-    \item A prior on the sign stops the learner betting against the signal (test $R^2$ 0.86\%, the highest of any return forecast)
-    \item But it works by dropping macro momentum: the model becomes carry plus trend
-  \end{itemize}
-  \takeaway{With data like these, only a prior on the weight itself keeps macro momentum in the portfolio.}
-  \note{If the mistake is an estimated sign, forbid it. This is the Campbell and Thompson idea from
-  return forecasting: a regression on our three signals in which each weight must be zero or
-  positive, the sign economics predicts. We ran one specification and tuned nothing, though we
-  chose to try it after seeing what the models had learned. Without the restriction the regression
-  gives macro momentum a negative weight in every yearly refit and earns minus 0.09 in the test
-  period. With it, the test Sharpe is 0.27. But the restriction sets the weight on macro momentum to
-  zero in all 24 refits, so the model becomes carry plus trend. It still earns less than the signal
-  average, which fixes the weights in advance. None of this is statistically significant: the t is
-  0.97.}
-\end{frame}
-
-\subsection{What 12 years can detect}
-\begin{frame}{Why nothing is significant: 12 years are too few}\relax
-  {\centering\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}p{0.55\textwidth}rr@{}}
-    \toprule
-    & 5\% test & Corrected\\
-    \midrule
-    Power to detect a true Sharpe of 0.4 in 12 test years & 39\% & 4\%\\
-    Years of data needed for 80\% power & 39 & about 100\\
-    $t$-statistic needed (best of 63 variants: 1.91) & 1.65 & 3.16\\
-    \bottomrule
-  \end{tabular}\par}
-  \tabcap{10}{Power analysis as in Lecture~2; one-sided tests. Corrected: Bonferroni for 63 variants.}
-  \vspace{2ex}
-  {\centering\footnotesize\renewcommand{\arraystretch}{1.12}
-  \begin{tabular}{@{}lrrr@{}}
-    \toprule
-    Test Sharpe at a trading cost of & 0 bp & 2 bp & 10 bp\\
-    \midrule
-    Macro momentum (12m) & 0.27 & 0.26 & 0.22\\
-    Signal average & 0.38 & 0.38 & 0.35\\
-    RL (validation-selected) & 0.18 & 0.17 & 0.11\\
-    \bottomrule
-  \end{tabular}\par}
-  \tabcap{11}{Costs barely move the simple signals.}
-  \takeaway{``Not significant'' here means the sample is too short to tell, not that the signals are worthless.}
-  \note{Power analysis from Lecture 2. A strategy with a true Sharpe of 0.4 would be detected in our
-  12-year test period only 39 percent of the time, 4 percent after correcting for the 63 variants
-  we tested; 80 percent power needs 39 years. One variant, 3-month macro momentum, passes the
-  ordinary one-sided 5 percent test with a t of 1.91, but nothing survives the correction. Even the
-  timing effect, 3.9 percent a year in 2021 to 24, has a t of only 1.2. Costs barely move the simple
-  signals. Not significant here means the sample is too short to tell, not that the signals are
-  worthless.}
-\end{frame}
-
-\subsection{Conclusion}
-\begin{frame}{Conclusion: data before models}\relax
-  {\centering\colorbox{boxgrey}{\parbox{0.96\textwidth}{\centering\vspace{0.8ex}\small
-    What can machine learning learn from bond data since 1990?\\[0.4ex]
-    {\usebeamercolor[fg]{structure}\textbf{Mostly that bonds went up, and every model learned exactly that.}}\vspace{0.8ex}}}\par}
-  \vspace{1.5ex}
-  \setbeamerfont{itemize/enumerate body}{size=\small}
-  \begin{enumerate}\setlength{\itemsep}{0.8ex}
-    \item When the data arrive matters more than how they are later revised
-    \item The models learned the period, not the signal
-    \item The algorithms work when the data allow it; mirroring fails if an input gives the period away
-  \end{enumerate}
+  \end{wtab}\par}
+  \tabcap{6}{No model involved: next month's bond return regressed on the three signals, three countries pooled. Positive = following that signal paid. A $t$-statistic above about 2 is significant.}
   \vspace{1ex}
-  {\centering\colorbox{boxgrey}{\parbox{0.96\textwidth}{\vspace{0.6ex}\footnotesize
-    {\usebeamercolor[fg]{structure}\textbf{Lesson:}} in short samples, impose economic structure (signs, simple averages) instead of estimating it.\vspace{0.6ex}}}\par}
-  \vspace{1.5ex}
   \begin{columns}[T]
-  \begin{column}{0.5\textwidth}
-    \subhead{So did we find nothing?}
-    {\footnotesize We found why the learned models fail here, and that the simplest rule, fixed signs and equal weights, beat all of them (test Sharpe 0.38, not significant over 12 years).\par}
+  \begin{column}{0.485\textwidth}
+    \keyboxh{1.75cm}{Being long}{\textbf{1993--2014:} paid; bonds rose almost every year (0.16, $t$ = 2.8).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid ($-$0.02).}
   \end{column}
-  \begin{column}{0.47\textwidth}
-    \subhead{Limitations and next step}
-    \setbeamerfont{itemize/enumerate body}{size=\scriptsize}
-    \begin{itemize}
-      \item Synthetic bond returns, not futures; one inflation episode in the test period; nothing survives the multiple-testing correction
-      \item Next: more countries traded against each other, a design with no common drift to learn
-    \end{itemize}
+  \begin{column}{0.485\textwidth}
+    \keyboxh{1.75cm}{Betting against macro momentum}{\textbf{1993--2014:} paid slightly ($-$0.05, not significant).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid; following the signal earned (+0.10).}
   \end{column}
   \end{columns}
+  \takeaway{Both patterns paid in the training years and reversed afterwards. Macro momentum is too weak for its direction to be learned reliably from 22 years of data.}
+  \note{Why did the models lose? We check three suspects in turn: the data they learned from, what
+  they actually learned, and our code. First the data. This table involves no model at all. We regress
+  next month's bond return on the three signals; it is simply what the market did. A positive
+  coefficient means that following the signal paid. The left column is 1993 to 2014, the years the
+  models trained on. The first row is the average return: bonds went up almost every year, with a
+  t-statistic of 2.8, the only significant number in the table. So the first pattern was: be long. The second
+  is about macro momentum, and here it helps to recall what the signal says. The momentum is in growth
+  and inflation, not in bond prices. Macro momentum says sell bonds when growth and inflation rose over
+  the past year, because central banks then tighten, and buy when they fell. In 1993 to 2014, bonds
+  went up a little in its buy months, and went up even more in its sell months. So following it meant
+  selling exactly when bonds did best, and the coefficient is minus 0.05. Now the right column: from
+  2015 both patterns reversed. Just holding bonds lost money, a Sharpe ratio of minus 0.20, and macro
+  momentum pointed the right way, plus 0.10. One caveat: neither of the two macro momentum numbers is
+  significant. We do not claim the signal surely changed direction. The point is that it is so weak
+  that a direction learned from 22 years of data can easily come out wrong. Next: did the models copy
+  these two patterns?}
+\end{frame}
+
+\subsection{What models learned}
+\begin{frame}{Learned positions: all trained models bet against macro momentum}\relax
+  \lead{Did the models learn these two patterns? We regress each model's monthly position on the three signals; the bar is the weight on macro momentum (negative = the model bets against it).}
+  {\centering\includegraphics[width=\linewidth,height=3.4cm,keepaspectratio]{loadings.pdf}\par}
+  \figcap{4}{Positions from 2000 (networks from Dec 2004). Mirrored: also trained on a sign-flipped copy of history (see Remedies). Sharpe-ratio network: without yield-curve inputs. Not shown: deep Q-network ensemble, $-$0.28.}
+  \vspace{0.8ex}
+  \begin{itemize}\setlength{\itemsep}{0.4ex}
+    \item \textbf{Response to the signal:} when macro momentum says ``buy'', all 9 trained models buy less, or sell: they trade against the signal. Reason: following the signal lost slightly in 1993--2014, and each model fits its weights to that sample.
+    \item \textbf{Average position:} without mirroring, the RL agents and the Sharpe-ratio network were long most of the time. Reason: bonds paid on average in 14 of the 18 market situations the agents saw in training.
+  \end{itemize}
+  \takeaway{Both hold at once: mostly long, but less long when macro momentum says buy. The models learned what paid in training; the signal average cannot, as its directions are fixed in advance.}
+  \note{Did the models really learn those two patterns? We opened them up. Each month we record a
+  model's position, and then we regress those positions on the three signals. The bar is the
+  coefficient on macro momentum. Positive means the model buys when macro momentum says buy; negative
+  means it does the opposite. The signal average at the top is positive because it always follows the
+  signal. Every trained model is negative: tabular or neural, forecasting or reinforcement learning,
+  mirrored or not. Mirrored means also trained on a sign-flipped copy of history; we come back to that
+  in part 4. The ninth model, an ensemble of deep Q-networks, is not shown and is minus 0.28.
+  So all nine learned to bet against macro momentum. The models without mirroring also learned to be long: in the agents'
+  training data, 14 of 18 market states paid on average, so being long paid whatever the signals said,
+  and the first versions of Q-learning and the planner moved like 0.44 to 0.64 of an always-long bond
+  position. The network trained on the Sharpe ratio, from the results slide, was long 99 percent of
+  the time. The signal average cannot make this mistake, because it estimates nothing: its directions
+  come from economics before we look at any data. Caveat: all models share one sample, so this is one
+  finding seen nine times. One suspect remains: an error in our code. The next slide tests that.}
+\end{frame}
+
+\subsection{Control experiment}
+\begin{frame}{Control experiment: recovering a known signal}\relax
+  \lead{A coding error could also explain the losses. To rule it out, we test the agents in a simulated market where we know the correct answer.}
+  \vspace{1.2ex}
+  {\centering
+  \begin{tikzpicture}[box/.style={fill=boxgrey, draw=boxedge, rounded corners=1.5pt, align=left,
+      font=\scriptsize, text width=3.35cm, minimum height=1.45cm, inner sep=3pt},
+      arr/.style={-{Stealth[length=4pt]}, titleblue, line width=0.8pt}]
+    \node[box] (a) {{\usebeamercolor[fg]{structure}\textbf{1. We set the rule}}\\next month's return $=$ 0.1 $\times$ signal $+$ noise, constant over time};
+    \node[box, right=0.4cm of a] (b) {{\usebeamercolor[fg]{structure}\textbf{2. Ideal strategy}}\\long when the signal is positive, short when negative: the best achievable Sharpe};
+    \node[box, right=0.4cm of b] (c) {{\usebeamercolor[fg]{structure}\textbf{3. Agents learn}}\\from 25 or 75 asset-years of simulated data, without being told the rule};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+  \end{tikzpicture}\par}
+  \vspace{0.6ex}
+  {\scriptsize\color{ink2}One asset-year $=$ one country for one year; our real models trained on 12 to 90.\par}
+  \vspace{1.2ex}
+  {\footnotesize
+  \begin{wtab}{Xrr}
+    \toprule
+     & \multicolumn{2}{c}{Share of the ideal Sharpe ratio achieved} \\
+    \cmidrule(l){2-3}
+    Agent, trained on & 75 asset-years & 25 asset-years \\
+    \midrule
+    Deep Q-network & 77--86\% & 60--75\% \\
+    Q-learning (as used on real data) & 71--87\% & 27--41\%$^{*}$ \\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{7}{Measured on separate simulated test years; range across three signal strengths (ideal Sharpe about 0.2, 0.4, 0.8), each averaged over 4 simulated samples. $^{*}$The two weaker signals. Approach following Dou, Goldstein and Ji.\footnote[frame]{W. Dou, I. Goldstein and Y. Ji, ``AI-Powered Trading, Algorithmic Collusion, and Price Efficiency''; ``Financial Market Fragility in the Era of AI Planning,'' working papers.}}
+  \takeaway{When a stable rule exists, the agents find it, so the code works. The losses on real data come from the data, not the code.}
+  \note{The models copied what paid in their training years. But there is a second possible
+  explanation: a coding error. If the code were wrong, the agents would also fail in a market where
+  we know the right answer. To check, we use a simulation-lab approach, in three
+  steps. Step one: we build a simulated bond market where we write the rule ourselves, for example next
+  month's return equals 0.1 times the signal plus random noise, and the rule never changes. Step two:
+  because we wrote the rule, we know the best possible trader, one who buys when the signal is positive
+  and sells when it is negative. Its Sharpe ratio is the ideal. Step three: we give our agents data from
+  this market without telling them the rule. We measure data in asset-years: one country for one year
+  is one asset-year, so three countries for 25 years is 75. Our real models train on 12 to 90. The
+  table shows how much of the ideal Sharpe they capture. With 75 asset-years the deep Q-network gets
+  77 to 86 percent, across weak, medium and strong signals. The Q-learning we use on real data gets 71
+  to 87 percent. With only 25 asset-years the deep Q-network still gets 60 to 75 percent, but
+  Q-learning with a weak signal drops to 27 to 41 percent. So the code works when a stable rule
+  exists. On real data the obstacle is the data: bonds rose for decades, and the signal's direction
+  seems to have changed, though that change is not statistically significant. For anyone who asks
+  about the set-up: the signal follows z of t equals 0.95 times z of t minus 1 plus noise, the agents
+  see only this one signal, and we test on a separate 300 simulated years. So the code is not the
+  problem: the models learned what the training years rewarded. Part 4 tests two remedies.}
+\end{frame}
+
+% ================================================================ 5 Remedies
+\section[Remedies]{Remedies}
+\subsection{Mirroring}
+\begin{frame}[t,label=sec4]{Mirroring: training on a sign-flipped copy of history}\relax
+  \lead{Why remedies? The models learned to be long and to bet against macro momentum, and both patterns reversed after 2014. We try one remedy for each, starting with the long bias.}
+  \did{to remove the reward for simply being long, we retrained the RL agents and the Sharpe-ratio network on real history plus a mirrored copy, in which every number is multiplied by $-1$ (a standard data-augmentation technique). Over both, the average return is zero.}
+  \begin{columns}[T]
+  \begin{column}{0.4\textwidth}
+    {\footnotesize\setlength{\tabcolsep}{3pt}
+    \begin{wtab}{Xrrr}
+      \toprule
+      Month & Signal & \gtwo{Yield}{input} & \gtwo{Bond}{return} \\
+      \midrule
+      Real 1 & +1 & $-$1.3 & +3\% \\
+      Real 2 & $-$1 & $-$1.3 & +1\% \\
+      \rowcolor{boxgrey}Mirrored 1 & $-$1 & +1.3 & $-$3\% \\
+      \rowcolor{boxgrey}Mirrored 2 & +1 & +1.3 & $-$1\% \\
+      \bottomrule
+    \end{wtab}\par}
+    \tabcap{8}{Illustrative numbers. Grey: mirrored copy. Signal $+$1 $=$ buy, $-$1 $=$ sell. Yield input: interest-rate level relative to its own past; negative throughout 1993--2014, because yields fell.}
+  \end{column}
+  \begin{column}{0.57\textwidth}
+    \begin{enumerate}\setlength{\itemsep}{0.6ex}
+      \item \textbf{Real data only:} both months pay (+3\%, +1\%), whatever the signal says. The model learns: always be long.
+      \item \textbf{Real plus mirrored:} the mirrored months pay the opposite ($-$3\%, $-$1\%), so being long earns zero on average. The signal still works: when it says buy, returns average +1\%; when it says sell, $-$1\%. The model learns: follow the signal.
+      \item \textbf{Why it can fail:} the yield input flips too: $-$1.3 in real months, +1.3 in mirrored ones. A model that sees it can tell the two apart and learn ``be long when the yield input is negative''. The long bias is back.
+    \end{enumerate}
+  \end{column}
+  \end{columns}
+  \note{So far: the models learned two patterns of the training years, and our code works. Part 4 tries
+  one remedy for each. The first pattern was "be long", because bonds rose through the training
+  years. A standard way to remove that is called mirroring. It is a standard form of data
+  augmentation: we retrained the RL agents and the Sharpe-ratio network on history
+  plus a flipped copy. Here is a tiny made-up history to show how it works. Two real months: in the
+  first the signal says plus 1 and bonds return plus 3 percent; in the second the signal says minus 1
+  and bonds still return plus 1 percent. Trained on that alone, a model learns "always long". Mirroring
+  adds a flipped copy, in grey, where every number is multiplied by minus 1. Now look only at the
+  signal: when it says plus 1, returns are plus 3 and minus 1, an average of plus 1 percent; when it
+  says minus 1, returns are plus 1 and minus 3, an average of minus 1 percent. Over all four months the
+  average return is zero, so "always long" earns nothing, and the only thing left to learn is "follow
+  the signal". That is what we want. But now add the yield input: the interest-rate level compared with
+  its own past. It is minus 1.3 in the real months and plus 1.3 in the copies. So the model can split
+  the data: when the yield input is negative, returns are always positive, and it learns "be long"
+  again, in disguise. The next slide shows whether this happens in practice.}
+\end{frame}
+
+\begin{frame}{Limits of mirroring: the yield level reveals the period}\relax
+  \lead{Mirroring removed the long bias in the example. We test it (A) in the lab, where bonds rise in training and fall in testing, and (B) with an input that tells real from mirrored months.}
+  {\centering\includegraphics[width=\linewidth,height=2.6cm,keepaspectratio]{mirror.pdf}\par}
+  \figcap{5}{A: Q-learning, 8 simulated samples. B: 50\% long = no bias. Lab: deep Q-network with a fake input that sits far below zero, like the yield level. Real data: Sharpe-ratio network with yield level and slope, test months 2015 onward.}
+  \vspace{0.8ex}
+  \begin{itemize}\setlength{\itemsep}{0.4ex}
+    \item \textbf{A, mirroring works:} without a revealing input, Q-learning earns 0.26 instead of $-$0.16, close to the ideal 0.27.
+    \item \textbf{B, it fails with a revealing input:} the mirrored models are long in 89\% of months, against about 50\% without that input.
+    \item \textbf{Why the yield level reveals the period:} it was negative in every real month (yields fell for 30 years) and positive in every mirrored one. It stayed negative after 2014, so the model treated the test years as real and stayed long.
+  \end{itemize}
+  \takeaway{Mirroring works only without inputs that tell real from mirrored months, such as the yield level.}
+  \note{Here are the actual numbers. Left panel, the simulation lab: a fake market where bonds drift up
+  in training and down in testing. Q-learning without mirroring goes long and earns minus 0.16. With
+  mirroring it earns 0.26, almost the ideal 0.27. So mirroring works. Right panel: now we give the
+  mirrored model an input that reveals the period. In the lab it is a fake input that carries no
+  information but sits far below zero in training, like the yield level. The mirrored deep Q-network
+  is then long in 89 percent of months, against 46 percent without it. On real data, the mirrored
+  network trained on the Sharpe ratio is long in 89 percent of test months with the yield inputs, and
+  51 percent without them. Why? Yields fell for thirty years, so over 1993 to 2014 the yield level
+  averaged about 1.3 standard deviations below its own past. In the flipped copy it sits at plus 1.3.
+  So it tells the model which history it is in. In the test period the yield input stayed mostly
+  negative, so the model kept treating the test years as real history and stayed long. Without the
+  yield inputs it was long about half the time, following the signals. So mirroring works only if no
+  input reveals which history the model is looking at. That is what we add: not the technique, but
+  when it breaks. Mirroring addresses the first pattern, the reward for being long. The second pattern
+  was the direction of macro momentum, learned the wrong way. That needs a different remedy.}
+\end{frame}
+
+\subsection{Sign restrictions}
+\begin{frame}{Sign restrictions: fix the direction, estimate only the size}\relax
+  \lead{Mirroring addresses the long bias. The second problem was the direction: the models bet against macro momentum. A sign restriction rules that out.\footnote[frame]{J. Campbell and S. Thompson, ``Predicting Excess Stock Returns Out of Sample: Can Anything Beat the Historical Average?,'' \textit{Review of Financial Studies} 21(4) (2008).}}
+  \did{we forecast next month's return with three weights and trade the forecast; the three versions differ only in how the weights are set.}
+  {\centering\small$\text{next month's return} = w_{1}\times\text{macro momentum} + w_{2}\times\text{carry} + w_{3}\times\text{trend}$\par}
+  \vspace{1.2ex}
+  {\centering\includegraphics[width=\linewidth,height=2.4cm,keepaspectratio]{sign.pdf}\par}
+  \figcap{6}{After 2~bp costs. Versions 1 and 2 re-estimate the weights every January on past data (24 times); version 2 was specified once, not tuned.}
+  \vspace{1ex}
+  \begin{itemize}\setlength{\itemsep}{0.6ex}
+    \item \textbf{Version 2:} every weight must be zero or positive, the sign economics predicts. In the training data the estimated weight on macro momentum is negative, so the restriction sets it to zero in all 24 refits: version 2 trades only carry and trend.
+  \end{itemize}
+  \takeaway{The fewer weights are estimated from the data, the better the test result. The differences are not statistically significant ($t = 0.97$ for version 2).}
+  \note{The second remedy targets the direction. In the training years macro momentum pointed slightly
+  the wrong way, and the models learned that direction. A sign restriction forbids it: each weight must
+  have the sign economics predicts, zero or positive, and the data choose only how big it is. This is
+  the Campbell and Thompson idea from return forecasting. We run a regression of next month's bond
+  return on our three signals and refit it every January using only past data, 24 times. Top bar:
+  without the restriction, the regression earns minus 0.09 in the test period. Middle bar: with the
+  signs fixed, 0.27. But look at how it gets there: in all 24 refits it sets the weight on macro
+  momentum to zero, so it trades only carry and trend. Bottom bar: the signal average, which fixes all
+  three weights at one third before looking at any data, still earns the most, 0.38. We ran one version
+  and tuned nothing, though we chose to try it after seeing what the models had learned. And none of
+  this is statistically significant: the t-statistic of the signs-fixed regression is 0.97. That brings
+  us to our conclusions.}
+\end{frame}
+
+% ================================================================ 6 Conclusion
+\section[Conclusion]{Conclusion}
+\subsection{Conclusion}
+\begin{frame}[label=sec5]{Conclusion: data before models}\relax
+  {\small\textbf{What can machine learning learn from bond data since 1990?} Mainly that bonds rose in the training years, a pattern that did not last.\par}
+  \vspace{1ex}
+  \gonefind{1}{\textbf{Data.} We rebuilt the data as published at the time and compared it with standard backtest data. \textbf{Result:} standard backtests look better mainly because their numbers are one month fresher, not because they are revised.}{0.17 vs 0.57}{Sharpe 2021--24: our data vs one month fresher (not significant)}{titleblue}
+  \goneline
+  \gonefind{2}{\textbf{Machine learning.} We trained regressions, neural networks and RL agents and tested them on 2015--2026. \textbf{Result:} none beat the fixed signal average; they learned to be long and to bet against macro momentum, which paid only in training.}{0.38 vs 0.30}{test Sharpe: signal average vs best of 18 RL variants}{titleblue}
+  \goneline
+  \gonefind{3}{\textbf{Diagnosis and remedies.} We tested the code in a simulated market and tried two remedies. \textbf{Result:} the code finds a stable signal; mirroring fails when the yield level reveals the period; sign restrictions help but drop macro momentum.}{77--86\%}{of the ideal Sharpe recovered in the simulated market}{titleblue}
+  \vspace{1ex}
+  \keybox{Implication}{with a short history and weak signals, fix each signal's direction from economics and weight the signals equally, rather than estimate them.}
+  \vspace{1ex}
+  \vspace{0.6ex}
+  {\scriptsize\color{ink2}Limitations: 12 test years detect a true Sharpe ratio of 0.4 only 39\% of the time; returns are computed from yield curves, not traded futures; the test period contains one inflation episode (2021--24).\par}
+  {\hfill\hyperlink{power}{\beamergotobutton{Statistical power}}\par}
   \note{Back to our question: what can machine learning learn from bond data since 1990? Mostly that
-  bonds went up, and every model we trained learned exactly that. Three findings. One: when the data
-  arrive matters more than how they are later revised; the gap between the usual revised-data
-  backtest and real time is one month of publication delay. Two: the models learned the period, not
-  the signal: a thirty-year rise in bond prices and a macro signal with the wrong sign. Three: the
-  algorithms work when the data allow it, and mirroring removes the drift bias unless an input such
-  as the yield level gives the period away. The lesson for anyone using machine learning in finance:
-  in short samples, impose economic structure, signs and simple averages, instead of estimating it.
-  If asked whether we found nothing: we found why the learned models fail here, and that the
-  simplest rule beat all of them. Limitations: synthetic returns, not futures; one inflation episode
-  in the test period; nothing survives the multiple-testing correction. Next: more countries traded
-  against each other, a design with no common drift to learn.}
+  bonds went up, and the models learned exactly that. Our three findings, in the order of the talk.
+  One, real-time data: standard backtests look better mainly because their numbers are one month
+  newer, not because they are corrected. The same first-published numbers, one month sooner, lift
+  macro momentum in 2021 to 24 from 0.17 to 0.57, while today's corrected values add nothing. With
+  only four years, that gain is not significant. Two, machine learning: no trained model beats the
+  simple signal average at 0.38; the best of our 18 RL variants reaches 0.30. The reason is that the
+  models learned what paid in the training years: be long bonds, and bet against macro momentum. All nine trained
+  models bet against it. Three, control and remedies: the code works. In a fake market with a stable
+  rule the deep Q-network captures 77 to 86 percent of the best possible Sharpe ratio. Mirroring,
+  training also on a sign-flipped copy of history, fails when the yield level tells the model which
+  period it is in. Sign restrictions lift the regression's test Sharpe ratio from minus 0.09 to 0.27,
+  but only by dropping macro momentum, and that gain is not significant either. The lesson: with only 22 training years and weak signals, whatever a model learns is
+  mostly what happened to pay in those years. It is safer to fix each signal's direction from
+  economics and weight them equally. So did we find nothing? No. "The models lost" alone could mean
+  our code is broken. We also showed why they lose, that the code works when a stable rule exists, and
+  when the standard remedy fails. Together that is a result. Limitations: our returns are computed
+  from yield curves, not traded futures, and the test period has only one inflation episode. Thank
+  you; we are happy to take questions.}
 \end{frame}
 
 % ================================================================ appendix
@@ -717,92 +764,177 @@
 \renewcommand{\wtsections}{\color{white}Appendix}
 \section{Appendix}
 
-\begin{frame}[plain,label=backup]
+\begin{frame}[plain,c,label=backup]
   \vfill
   {\centering\usebeamercolor[fg]{title}\Huge Questions?\par}
   \vfill
+  \note{Questions. The slides after this one are backup: whether a bigger model helps, how the RL agents are set up, a check of our data, and the Sharpe ratio of each strategy by inflation level.}
 \end{frame}
+
+\subsection{Power}
+\begin{frame}[label=power]{Statistical power of the test}\relax
+  \lead{None of the key comparisons is statistically significant. This slide reports how much a 12-year test period can detect.}
+  \did{power of a one-sided 5\% test for a strategy with a true Sharpe ratio of 0.4 (close to the signal average) over 12 years, for a single test and after a Bonferroni correction for the 63 variants tried.}
+  {\footnotesize\renewcommand{\arraystretch}{1.1}
+  \begin{wtab}{Xrr}
+    \toprule
+     & One test & After 63 tries\\
+    \midrule
+    Power: probability of a significant result & 39\% & 4\%\\
+    Years of data needed for 80\% power & 39 & about 100\\
+    $t$-statistic required & 1.65 & 3.16\\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{9}{One-sided 5\% test, true Sharpe ratio 0.4, 12 test years. Bonferroni correction for 63 variants.}
+  \vspace{0.8ex}
+  \begin{itemize}\setlength{\itemsep}{0.4ex}
+    \item The best variant, 3-month macro momentum, has $t = 1.91$: above the single-test threshold, below the corrected one.
+    \item Trading costs do not drive the results: the signal average's Sharpe ratio is 0.38 at 0 and 2~bp, and 0.35 at 10~bp.
+  \end{itemize}
+  \takeaway{The test period is too short to confirm or rule out a Sharpe ratio of 0.4.}
+  \vfill\hfill\hyperlink{sec5}{\beamerreturnbutton{Back}}
+  \note{Use if asked about significance: the key comparisons in this talk, such as
+  the timing gain or the sign restrictions, are not statistically significant. Is that because there
+  is nothing there, or because our test period is too short? The tool for this is
+  power: the chance that a test detects an effect that is really there. Suppose a strategy truly earns
+  a Sharpe ratio of 0.4, about what our signal average earned. With our 12-year test period an
+  ordinary test would detect it only 39 percent of the time. To reach the usual 80 percent you would
+  need 39 years of test data. And we did not run one test: we tried 63 variants. With that many tries
+  one of them will look good by luck, so the fair bar for the t-statistic rises from 1.65 to 3.16.
+  Then the chance of detecting a true 0.4 drops to 4 percent, and you would need about 100 years of
+  data. Our best variant, 3-month macro momentum, has a t of 1.91: it passes the ordinary test but not
+  the corrected one. The timing effect from the data slides has a t of only 1.2. Trading
+  costs are not the issue, because the simple signals trade slowly. The signal average earns 0.38 at
+  zero and at 2 basis points and 0.35 at 10; macro momentum 0.27, 0.26 and 0.22; the RL agent we
+  selected trades more, 0.18, 0.17 and 0.11. So "not significant" here means the sample is too short
+  to tell, not that the signals are worthless. With that in mind, here is what we conclude.}
+\end{frame}
+
 
 \subsection{Models}
-\begin{frame}[label=complexity]{Bigger models do not help: complexity sweep}\relax
-  {\centering\includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{complexity.pdf}\par}
-  \figcap{7}{Regressions on random nonlinear features of the eight signals; R\textsuperscript{2} on a log scale. Test period 2015+, in the spirit of Lecture~13\footnote[frame]{T. Hastie, A. Montanari, S. Rosset and R. Tibshirani, ``Surprises in High-Dimensional Ridgeless Least Squares Interpolation,'' \textit{Annals of Statistics} 50(2) (2022).}. Inputs winsorised at $\pm 3$; ridge penalty chosen on a time-ordered validation split.}
-  \vfill\hfill\hyperlink{sec3}{\beamerreturnbutton{Back}}
-  \note{Random ReLU features of our eight signals. Regression without a penalty blows up near the
-  point where parameters equal observations, as Lecture 13 predicts, and never returns to a useful
-  level. With a ridge penalty the forecast stays near the historical mean. Sharpe ratios are erratic
-  and unrelated to R squared.}
+\begin{frame}[label=complexity]{Model size: larger models do not help}\relax
+  \did{we turned our eight inputs into many random mixes (``features'') and ran a regression on them: a stand-in for a neural network whose size we control.\footnote[frame]{T. Hastie, A. Montanari, S. Rosset and R. Tibshirani, ``Surprises in High-Dimensional Ridgeless Least Squares Interpolation,'' \textit{Annals of Statistics} 50(2) (2022).}}
+  {\centering\includegraphics[width=\linewidth]{complexity.pdf}\par}
+  \figcap{7}{Sharpe ratio in the test period (2015 onward), after costs. Ridge = a penalty that shrinks large coefficients.}
+  \vspace{0.5ex}
+  \begin{itemize}\setlength{\itemsep}{0.3ex}
+    \item Without a penalty the Sharpe ratio jumps around from one model size to the next, with no pattern.
+    \item With the ridge penalty it is at or below zero at every size.
+    \item No model size comes close to the signal average's 0.38.
+  \end{itemize}
+  \vspace{-1ex}\hfill\hyperlink{results}{\beamerreturnbutton{Back}}
+  \note{Use if asked whether a bigger network would help. We turn our eight inputs into many random
+  nonlinear mixes, called features, and run a regression on them. This is a stand-in for a neural
+  network whose size we control: the horizontal axis is the number of features divided by the number
+  of observations. Without a penalty the forecasts blow up near the point where features equal
+  observations, as theory predicts: the forecast accuracy, R squared, is minus 40 percent for the
+  smallest model and far worse beyond that. Its Sharpe ratio, the grey line, jumps around with no
+  pattern. With a ridge penalty the forecasts stay close to the historical average, slightly worse at
+  every size, and the Sharpe ratio, the navy line, is at or below zero everywhere. No size comes close
+  to the signal average at 0.38.}
 \end{frame}
 
-\begin{frame}[label=rlsetup]{The RL problem and the three agents}\relax
-  \centering\footnotesize\renewcommand{\arraystretch}{1.25}
+\begin{frame}[t,label=rlsetup]{Reinforcement-learning set-up}\relax
+  \vspace{1.5ex}
+  \centering\footnotesize\renewcommand{\arraystretch}{1.3}
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.77\textwidth}@{}}
     \toprule
-    State & Macro tercile $\times$ trend sign $\times$ carry tercile (18) $\times$ current position (5)\\
-    Action & Target position in $\{-1, -\tfrac12, 0, \tfrac12, 1\}$, scaled to 10\% annual risk\\
-    Reward & Position $\times$ next-month excess return $-$ 2~bp $\times$ notional traded ($-$ optional risk penalty)\\
-    Q-learning & $\varepsilon$-greedy with $\varepsilon_t = e^{-\beta t}$ (Lecture~16); learning rate falls with visit count; discount 0.95\\
-    Planner & Estimated transition matrix and shrunk mean returns, solved by value iteration (model-based planning, Lecture~16)\\
-    DQN & Neural Q-function on continuous signals, trained offline with a frozen target and early stopping\\
-    Mirror & Adds a sign-flipped copy of history so the pre-2015 drift cannot be learned\\
-    Selection & Highest 2000--2014 Sharpe among 18 variants; 2015+ not used\\
+    What it sees & Macro momentum and carry each low, middle or high; trend up or down (18 market situations); plus its current position\\
+    What it does & Picks a position: fully short, half short, flat, half long or fully long (10\% annual risk)\\
+    What it earns & Next month's profit minus 2~bp per unit traded\\
+    \midrule
+    Q-learning & Learns the value of each action by trial and error, exploring less over time\\
+    Planner & Estimates how market situations follow each other and what each pays, then plans the best policy\\
+    Deep Q-network & A neural network estimates the value of each action directly from the signals\\
+    Mirroring & Also trains on a sign-flipped copy of history, so that the upward drift alone earns nothing\\
+    Selection & Of 18 variants, keep the one with the best 2000--2014 Sharpe; 2015 onward plays no part in this choice\\
     \bottomrule
   \end{tabular}\par
-  \tabcap{12}{The position is part of the state and trading is costly, so actions change future states: a sequential problem, not a bandit.}
-  \vfill\hfill\hyperlink{models}{\beamerreturnbutton{Back}}
-  \note{Use if asked how the RL problem is set up. The position is part of the state and trading is
-  costly, so actions change future states: a sequential problem, not a bandit. All agents are
-  refitted every January on data up to the previous month. The agents learn offline from a fixed
-  history, not by interacting with a live market.}
+  \tabcap{10}{The current position is part of what the agent sees, and trading costs money, so each action changes what comes next. That makes it a sequential problem, which is why RL fits.}
+  \vfill\hfill\hyperlink{sec2}{\beamerreturnbutton{Back}}
+  \note{Use if asked how the RL problem is set up. Each month the agent sees the market situation,
+  macro momentum and carry each sorted into low, middle or high and trend up or down, which gives 18
+  situations, plus its own current position. It picks one of five positions from fully short to fully
+  long and earns next month's profit minus trading costs. Because the position is part of what it sees
+  and trading costs money, today's action changes tomorrow's situation: a sequential problem, not a
+  one-shot choice. All agents are refitted every January on data up to the previous month, and they
+  learn offline from a fixed history, not by trading in a live market.}
 \end{frame}
 
 \subsection{Data}
-\begin{frame}[label=validation]{The real-time data and the returns are validated}\relax
-  \centering\footnotesize\renewcommand{\arraystretch}{1.2}
-  \begin{tabular}{@{}p{0.27\textwidth}p{0.55\textwidth}r@{}}
+\begin{frame}[t,label=validation]{Data validation against independent sources}\relax
+  \vspace{1.5ex}
+  \centering\footnotesize\renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}r@{}}
     \toprule
-    Check & Series compared & Correlation\\
+    What we check & Compared with & Correlation\\
     \midrule
-    Germany growth, 2013--24 & Our real-time signal vs ALFRED copies of the vintages & 0.99\\
-    UK growth, 2013--24 & Our real-time signal vs ALFRED copies of the vintages & 0.99\\
-    Germany inflation, 2013--24 & Our real-time signal vs ALFRED copies of the vintages & 0.99\\
-    UK inflation, 2013--24 & Our real-time signal vs ALFRED copies of the vintages & 1.00\\
-    US returns, 1990--2026 & Synthetic 10y zero vs month-end par-yield return (FRED) & 0.98\\
-    UK returns, 1993--2026 & Synthetic 10y zero vs month-end par-yield return (BoE) & 0.99\\
-    Germany returns & Synthetic 10y zero vs monthly-average yield return (OECD) & 0.68\\
+    Germany and UK growth and inflation as first published, 2013--24 & Copies of the same OECD files stored by ALFRED (St.\ Louis Fed) & 0.99--1.00\\
+    US and UK bond returns & Returns from the official month-end 10-year yield & 0.98, 0.99\\
+    Germany bond returns & Returns from the official \emph{monthly-average} yield & 0.68\\
     \bottomrule
   \end{tabular}\par
-  \tabcap{13}{Vintage check: June 2013 to March 2024 (130 months). Germany has only monthly-average yields, which blur returns; the UK gives the same 0.68 with averages. Futures comparison: module ready, needs a Bloomberg export.}
+  \tabcap{11}{Correlation 1 = the two series move in perfect step. Germany is lower only because monthly averages blur returns: the UK also gives 0.68 with averages. A check against futures prices is coded but needs a Bloomberg export.}
   \vfill\hfill\hyperlink{datasig}{\beamerreturnbutton{Back}}
-  \note{Use if asked whether the data are right. Our OECD-edition signals match independent ALFRED
-  copies of the same vintages at 0.99 to 1.00. Note what this check can and cannot show: it confirms
-  we read the editions correctly, but both sources share the same one-month delay relative to
-  national releases, which is the timing effect on the main slide. Synthetic 10-year zero returns
-  match returns built from official month-end 10-year yields at 0.98 to 0.99.}
+  \note{Use if asked whether the data are right. Our growth and inflation inputs for Germany and the UK
+  match ALFRED's separately stored copies of the same OECD files at 0.99 to 1.00. This confirms we read
+  the files correctly; it cannot show that they were as fresh as possible, because both share the same
+  one-month publication lag, the timing effect from the data slides. Our computed bond returns match returns from
+  the official month-end 10-year yields at 0.98 for the US and 0.99 for the UK. Germany is lower, 0.68,
+  only because the official German yield is a monthly average; the UK gives the same 0.68 with
+  averages.}
 \end{frame}
 
 \subsection{Regimes}
-\begin{frame}[label=regimetab]{Sharpe ratio by regime, all strategies}\relax
+\begin{frame}[label=regimes]{Sharpe ratio by inflation level}\relax
+  \did{we split the months by inflation as published at the time, above or below 3\%, and computed each strategy's Sharpe ratio in each group.}
+  {\centering\includegraphics[width=0.92\linewidth]{regimes.pdf}\par}
+  \figcap{8}{Inflation = the latest known 12-month rise in consumer prices in that country. Every country-month from 2000 counts once (US, Germany, UK); positions use only data available at the time; after 2~bp trading costs. Always long = just hold the bonds.}
+  \vspace{1ex}
+  \begin{itemize}
+    \item With inflation at 3\% or less, bonds rose, so just holding them paid, while trend and macro momentum lost.
+    \item With inflation above 3\% (about a quarter of months), trend, macro momentum and the signal average earn.
+  \end{itemize}
+  \par\noindent\hfill\hyperlink{regimetab}{\beamergotobutton{All strategies by inflation group}}\hfill\llap{\hyperlink{datastart}{\beamerreturnbutton{Back}}}\par
+  \takeaway{Trend, macro momentum and the signal average earn mainly when holding bonds loses.}
+  \note{Use if asked when the signals earn. We split every country-month into two groups by inflation as it was published at the time:
+  the latest 12-month rise in consumer prices known in that country that month, at most 3 percent or
+  above 3 percent. When inflation was low, bond prices rose: simply holding bonds earned a Sharpe ratio
+  of 0.44, while trend and macro momentum, which can go short, lost. When inflation was above 3
+  percent, about a quarter of the months, it flips: holding bonds loses slightly, and trend, macro
+  momentum and above all the signal average earn, the average 0.68. Carry earns in both. So these
+  signals earn mainly when holding bonds loses. If asked whether macro momentum adds anything beyond
+  carry and trend: a little, 1.4 percent a year in the test period, with a t-statistic of 1.0, so it
+  could easily be luck.}
+\end{frame}
+
+\begin{frame}[t,label=regimetab]{Sharpe ratios by inflation and interest-rate regime}\relax
+  \vspace{1.5ex}
   \centering\footnotesize\renewcommand{\arraystretch}{1.2}
-  \begin{tabular}{@{}lrrrrr@{}}
+  \begin{wtab}{Xrrrrr}
     \toprule
-    Strategy & Infl.\ $\le$ 3\% & Infl.\ $>$ 3\% & Cutting & Hiking & $k$-means high infl.\\
+    & \multicolumn{2}{c}{Inflation} & \multicolumn{2}{c}{Short rates} & High-inflation\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Sharpe ratio & $\le$ 3\% & $>$ 3\% & falling & rising & group$^{*}$\\
     \midrule
     Always long & 0.44 & \mns 0.06 & 0.12 & \mns 0.16 & \mns 0.57\\
     Carry & 0.31 & 0.45 & 0.36 & 0.14 & 0.66\\
     Trend & \mns 0.17 & 0.55 & \mns 0.14 & 0.17 & 0.84\\
-    Macro momentum (12m) & \mns 0.21 & 0.27 & \mns 0.03 & \mns 0.16 & 0.55\\
-    Signal average & \mns 0.05 & 0.68 & 0.21 & 0.16 & 1.07\\
+    Macro momentum (12-month) & \mns 0.21 & 0.27 & \mns 0.03 & \mns 0.16 & 0.55\\
+    \rowcolor{rowblue}\textbf{Signal average} & \textbf{\mns 0.05} & \textbf{0.68} & \textbf{0.21} & \textbf{0.16} & \textbf{1.07}\\
     Feedforward network & 0.01 & 0.26 & 0.32 & 0.26 & 0.39\\
     LSTM & 0.22 & \mns 0.64 & 0.00 & \mns 0.21 & \mns 0.96\\
-    RL (validation-selected) & 0.43 & 0.07 & 0.28 & \mns 0.02 & \mns 0.09\\
+    RL (selected agent) & 0.43 & 0.07 & 0.28 & \mns 0.02 & \mns 0.09\\
     \bottomrule
-  \end{tabular}\par
-  \tabcap{14}{Pooled over country-months. Inflation regime: each country's real-time year-over-year CPI above or below 3\%. Policy regime: 12-month change in the 3-month rate. $k$-means groups are formed after the fact.}
-  \vfill\hfill\hyperlink{sec2}{\beamerreturnbutton{Back}}
-  \note{Use if asked about regimes. Inflation regime is each country's real-time year-over-year CPI
-  above or below 3 percent; policy regime is the 12-month change in the 3-month rate. The k-means
-  groups are descriptive.}
+  \end{wtab}\par
+  \tabcap{12}{All country-months from 2000. Inflation: each country's year-over-year inflation as known at the time. Short rates rising or falling: the 3-month rate is more than 0.25 points above or below its level a year earlier (months in between not shown). $^{*}$Months sorted after the fact into groups with similar growth and inflation, so no investor could have known them.}
+  \vfill\hfill\hyperlink{regimes}{\beamerreturnbutton{Back}}
+  \note{Use if asked when each strategy earns. Always long earns when inflation is low and loses when
+  it is high or rates are rising; trend and the signal average do the opposite, which is why the signal
+  average helps exactly when bonds fall. Inflation is each country's year-over-year inflation as known
+  at the time, split at 3 percent; short rates falling or rising is the 12-month change in the 3-month
+  rate. The last column sorts months after the fact into groups by growth and inflation, so it only
+  describes the past; no investor could have traded on it.}
 \end{frame}
 
 \end{document}
