@@ -241,6 +241,7 @@ pl = pd.read_csv(R / "ext_position_loadings.csv")
 NM = {"Q v1: 18 states": "Tabular Q-learning", "Q: 18 states + mirror": "Tabular Q-learning + mirror",
       "Plan v1: 18 states": "Planner", "Plan: 18 states + mirror": "Planner + mirror",
       "DQN: no mirror": "Deep Q-network", "DQN: continuous signals + mirror": "Deep Q-network + mirror",
+      "DQN ensemble x3 + mirror": "Three deep Q-networks averaged + mirror",
       "MLP signals": "Feedforward network (forecast)",
       "MLP trained on Sharpe ratio + mirror, no curve inputs": "Network trained on Sharpe ratio + mirror, no curve inputs"}
 sa = pl[pl["model"] == "Signal average"].iloc[0]

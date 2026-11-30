@@ -1261,6 +1261,13 @@
     "-0.05"
    ],
    [
+    "Three deep Q-networks averaged + mirror",
+    "-0.28",
+    "-0.33",
+    "0.11",
+    "0.04"
+   ],
+   [
     "Feedforward network (forecast)",
     "-0.21",
     "-0.36",

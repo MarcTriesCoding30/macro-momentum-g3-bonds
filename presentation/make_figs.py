@@ -14,16 +14,23 @@ OUT.mkdir(exist_ok=True)
 D = json.loads((ROOT / "report" / "deck_data.json").read_text())
 R = ROOT / "results"
 
-# deck palette (matches the Beamer theme): navy, Wharton blue, light blue, grey, red
-NAVY, TBLUE, LBLUE, GREY, RED = "#011f5b", "#005eaa", "#00a1e0", "#a0a8b5", "#b03a2e"
-INK, INK2, GRID, NEUTRAL = "#1b2533", "#5b6577", "#e6e8ec", "#a0a8b5"
+# Same chart style as the FNCE 2250 deck (fipm/reporting/style.py): Latin Modern Sans (the Beamer font),
+# light y-grid, no tick marks, thin axis, navy / grey / Wharton blue, red only for something bad.
+from matplotlib import font_manager
+for _f in (Path(__file__).resolve().parent / "fonts").glob("lmsans10-*.otf"):
+    font_manager.fontManager.addfont(str(_f))
+NAVY, GREY, TBLUE, LBLUE, RED = "#011F5B", "#A3AAB7", "#005EAA", "#00A1E0", "#B03A2E"
+INK, INK2, GRID, AXIS, NEUTRAL = "#1A1A1A", "#5F6672", "#ECEEF2", "#B8BEC8", "#A3AAB7"
 plt.rcParams.update({
-    "font.family": ["Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans"], "font.size": 12,
-    "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
-    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True,
+    "font.family": ["Latin Modern Sans", "DejaVu Sans"],
+    "font.size": 11, "axes.titlesize": 11, "axes.titleweight": "normal", "axes.titlelocation": "left",
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titlecolor": INK, "axes.linewidth": 0.8,
+    "xtick.color": INK2, "ytick.color": INK2, "xtick.major.size": 0, "ytick.major.size": 0, "text.color": INK,
+    "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True,
     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+    "lines.linewidth": 1.8, "legend.frameon": False, "legend.fontsize": 10,
     "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
-    "lines.linewidth": 2, "pdf.fonttype": 42, "legend.frameon": False,
+    "axes.unicode_minus": False, "pdf.fonttype": 42,
 })
 
 
@@ -47,15 +54,15 @@ def cumulative():
     series = [(s["name"], s["values"]) for s in series] if isinstance(series, list) else list(series.items())
     series = [(NAMES.get(n, n), v) for n, v in series]
     x = range(len(c["labels"]))
-    fig, ax = plt.subplots(figsize=(8.0, 3.9))
+    fig, ax = plt.subplots(figsize=(9, 4.2))
     cols = {0: RED, 1: TBLUE, 2: LBLUE, 3: NAVY}
     for i, (name, vals) in enumerate(series):
         col = cols.get(i, NEUTRAL)
-        ax.plot(x, vals, color=col, lw=2.6 if "+" in name or "average" in name.lower() else 1.8)
+        ax.plot(x, vals, color=col, lw=2.4 if "+" in name or "average" in name.lower() else 1.6)
         ax.annotate(name, (len(vals) - 1, vals[-1]), xytext=(6, 0), textcoords="offset points",
                     va="center", fontsize=10, color=INK)
     t0 = c["labels"].index("2015")
-    ax.axvspan(t0, len(c["labels"]) - 1, color="#eef1f6", zorder=0)
+    ax.axvspan(t0, len(c["labels"]) - 1, color="#F3F5F8", zorder=0)
     ax.text(t0 + 1, ax.get_ylim()[1], "test period", va="top", fontsize=9.5, color=INK2)
     ticks = [i for i, l in enumerate(c["labels"]) if i % 20 == 0]
     ax.set_xticks(ticks, [c["labels"][i] for i in ticks])
@@ -72,7 +79,7 @@ def timing():
              ("revised data, same delay", "Revised,\nsame delay"),
              ("first release, one month earlier", "First release,\none month earlier"),
              ("revised data", "Revised,\none month earlier")]
-    fig, ax = plt.subplots(figsize=(8.0, 3.6))
+    fig, ax = plt.subplots(figsize=(9, 3.6))
     w = 0.36
     for j, (per, col, name) in enumerate([("test 2015+", GREY, "Test 2015+"), ("2021-24", NAVY, "2021–24")]):
         vals = [t[f"all: {k} | {per}"] for k, _ in kinds]
@@ -91,7 +98,7 @@ def timing():
 
 def regimes():
     r = D["regime"]
-    fig, ax = plt.subplots(figsize=(5.6, 4.0))
+    fig, ax = plt.subplots(figsize=(6.2, 4.4))
     w = 0.36
     n = len(r["labels"])
     for j, (key, col, name) in enumerate([("low", GREY, "Inflation ≤ 3%"), ("high", NAVY, "Inflation > 3%")]):
@@ -112,7 +119,7 @@ def regimes():
 def rl():
     r = D["rl"]
     n = len(r["labels"])
-    fig, ax = plt.subplots(figsize=(8.0, 3.9))
+    fig, ax = plt.subplots(figsize=(9, 4.0))
     h = 0.36
     for j, (key, col, name) in enumerate([("test", NAVY, "Test 2015+"), ("r2124", GREY, "2021–24")]):
         ys = [n - 1 - i - (j - 0.5) * (h + 0.03) for i in range(n)]
@@ -125,6 +132,7 @@ def rl():
     ax.set_xlabel("Net Sharpe ratio")
     ax.set_xlim(-0.65, 0.9)
     ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", visible=True)
     ax.legend(loc="upper right")
     save(fig, "rl.pdf")
 
@@ -132,7 +140,7 @@ def rl():
 def loadings():
     l = D["loadings"]
     n = len(l["labels"])
-    fig, ax = plt.subplots(figsize=(4.3, 3.8))
+    fig, ax = plt.subplots(figsize=(5.4, 4.6))
     cols = [TBLUE if v > 0 else RED for v in l["macro"]]
     ys = [n - 1 - i for i in range(n)]
     ax.barh(ys, l["macro"], 0.6, color=cols)
@@ -143,13 +151,14 @@ def loadings():
     ax.set_xlabel("Weight of positions on macro momentum")
     ax.set_xlim(-0.85, 0.6)
     ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", visible=True)
     save(fig, "loadings.pdf")
 
 
 def lab_chart():
     d = pd.read_csv(R / "lab_learnability.csv")
     srs = sorted(d["true Sharpe"].unique())
-    fig, axes = plt.subplots(1, len(srs), figsize=(8.6, 3.5))
+    fig, axes = plt.subplots(1, len(srs), figsize=(10, 3.4))
     order = [("Linear forecast rule (OLS)", "Linear regression", GREY), ("Planner (value iteration)", "Planner", LBLUE),
              ("Tabular Q-learning", "Tabular Q-learning", TBLUE), ("Deep Q-network", "Deep Q-network", NAVY)]
     for ax, sr in zip(axes, srs):
@@ -181,7 +190,7 @@ def lab_chart():
 def complexity():
     """Backup: random-feature regressions of growing size (deck version of report Figure 4 data)."""
     c = pd.read_csv(R / "ext_complexity.csv")
-    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.5))
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
     for est, col, name in [("ridgeless", RED, "No penalty (ridgeless)"), ("ridge", NAVY, "Ridge penalty")]:
         g = c[c["estimator"] == est].sort_values("c=P/N")
         axes[0].plot(g["c=P/N"], g["R2_oos_test_%"], "-o", ms=4.5, color=col, label=name)

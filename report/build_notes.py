@@ -23,9 +23,8 @@ if len(sys.argv) > 1:
 else:
     IMG = tempfile.mkdtemp(prefix="notes_img_")
     swift = os.path.join(ROOT, "report", "render_pdf_png.swift")
-    for name in ("cumulative", "timing", "regimes", "rl", "loadings", "lab"):
+    for name in ("cumulative", "timing", "regimes", "rl", "loadings", "lab", "complexity"):
         subprocess.run(["swift", swift, os.path.join(FIGS, name + ".pdf"), os.path.join(IMG, name + ".png")], check=True)
-    shutil.copy(os.path.join(FIGS, "fig3_complexity_sweep.png"), IMG)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from notes_numbers import build as _build_numbers  # noqa: E402
 NUM = _build_numbers()
@@ -270,7 +269,7 @@ para("Real-time macro momentum in G3 government bonds, and what deep learning an
      align=WD_ALIGN_PARAGRAPH.CENTER, size=12.5, after=30)
 para("**Presentation Notes**", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, after=30)
 para("[Team names]", align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5, after=4)
-para("FNCE 237/537 Data Science for Finance – Prof. Winston Dou", align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5, after=4)
+para("FNCE 237/537 AI and Data Science in Finance – Prof. Winston Dou", align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5, after=4)
 para("Fall 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=11.5, after=150)
 para("These notes explain every slide of the presentation: what it says, why, where the numbers come from, "
      "and the questions we asked while preparing it. Key terms are defined in Section 1.",
@@ -285,6 +284,109 @@ para("**A note on the numbers.** Every result in these notes is read from the re
      "src/config.py). If a number here differs from a slide, the slide is out of date. Sharpe ratios are net of 2 bp "
      "trading costs unless stated otherwise. The test period is January 2015 to September 2026 ([[n_test_months]] months). "
      "The slide numbers count the title slide as slide 1.", size=10)
+page_break()
+
+# ================================================================== 0 What we are showing
+h1("What we are showing (read this first)")
+para("**The question.** What can machine learning actually learn from 30 years of bond data? From 1990 to about 2020 "
+     "bond yields fell, so bonds went up almost every year; after 2021 inflation caused the largest bond drawdown in "
+     "decades. We give deep learning and RL the economic signals investors actually had, and ask what they learn. "
+     "This is the opening of the talk (slide 3), and the answer comes right after it (slide 4).")
+para("**Five words you need first.**")
+bullets([
+    "**Sharpe ratio:** return per unit of risk (yearly return divided by yearly volatility). 0 means the strategy earned "
+    "nothing; 0.3–0.5 is respectable for a single bond signal; negative means it lost money.",
+    "**Macro momentum:** a trading rule. If growth and inflation have been rising over the past year, bet that bond prices "
+    "fall (go short); if they have been falling, go long.",
+    "**Data as published vs. revised data:** economic statistics are first published with a delay and corrected for years "
+    "afterwards. “As published” means only the numbers an investor could actually see on that day. “Revised” means today's "
+    "corrected numbers, which nobody had at the time.",
+    "**Trained model:** a model that learns its trading rule from past data (neural networks and reinforcement-learning "
+    "agents). It is trained on 1993–2014 and tested on 2015 onward, which it has never seen.",
+    "**Signal average:** the simplest possible rule: add up three signals (macro momentum, carry, trend) with equal weights "
+    "and signs fixed by economics. It learns nothing from data, so it cannot learn anything wrong.",
+])
+para("**Finding 1: when the data arrive matters more than how they are later revised (slides 8–10).**")
+bullets([
+    "**What we did:** we rebuilt macro momentum three ways and asked how much it would have earned in 2021–24, the "
+    "inflation shock: (a) with the numbers as they were published, (b) with today's corrected numbers but arriving just as "
+    "late, and (c) with the first published numbers but one month earlier.",
+    "**What we found:** (a) earns a Sharpe ratio of [[tm_rt_2124]]; (b) earns [[tm_rev_2124]], no better; (c) earns "
+    "[[tm_first_2124]]. The usual backtest with today's data shows [[tm_revfresh_2124]].",
+    "**What it means:** the corrections to the data did not matter. What mattered is that our German and UK data source "
+    "(the OECD) publishes about one month later than the national statistics offices. One month of delay explains the whole "
+    "gap between the usual backtest and reality.",
+])
+para("**Finding 2: the models learned the period, not the signal (slides 11–14).**")
+bullets([
+    "**What we did:** we trained neural networks and reinforcement-learning agents to trade the three signals, compared them "
+    "with the signal average, and then looked inside them: for each model we measured whether its trades go with or against "
+    "each signal.",
+    "**What we found:** the signal average earned [[sr_avg_test]] from 2015 on; the best reinforcement-learning agent "
+    "[[rl_best_test]], the best neural network [[sr_mlp_test]]. And all [[n_trained_neg]] trained models trade _against_ macro "
+    "momentum ([[n_neg]] of them are on the chart).",
+    "**What it means:** in their training years, 1993–2014, bonds went up almost every year and macro momentum happened to "
+    "point the wrong way. The models learned exactly that: “be long bonds” and “bet against macro momentum”. That was a "
+    "feature of that period, not a lasting rule, and it failed after 2015. The signal average could not make this mistake "
+    "because it learns nothing from the data.",
+])
+para("**Finding 3: the algorithms work when the data allow it; mirroring fails if an input gives the period away "
+     "(slides 15–16).**")
+bullets([
+    "**What we did:** to check that our models are not simply broken, we created artificial markets on the computer in which "
+    "we decide the true rule (“this signal predicts returns, always”) and trained the same kinds of agents there. "
+    "“Asset-years” is the amount of training data: one country for one year.",
+    "**What we found:** with 75 asset-years of data, near the upper end of our real training windows (12 to 90), the deep Q-network earns "
+    "[[lab_dqn75]] of the best Sharpe ratio possible in that market. So the algorithm can find a signal, if the signal is "
+    "stable and there is enough data.",
+    "**Mirroring** is our fix for the “bonds go up” problem: we also train the model on an upside-down copy of history "
+    "(every rise becomes a fall), so “always be long” no longer pays. It works, except when the model gets an input that "
+    "tells it which copy it is looking at. The level of interest rates did exactly that: it fell for thirty years, so the "
+    "model could tell the real history from the flipped one and stayed long [[long_smir]]% of the time.",
+])
+para("**The lesson (slides 17 and 19).** In short samples, impose economic structure (signs, simple averages) instead of "
+     "estimating it.")
+para("**If someone asks “so you found nothing?”** We found why the learned models fail here, and that the simplest rule, "
+     "fixed signs and equal weights, beat all of them. A negative result on its own is weak; a negative result with the "
+     "mechanism, a control showing the algorithms work, and the case where the standard fix breaks, is a finding.")
+h2("Where the project is strong")
+bullets([
+    "**The data work.** Rebuilding the signal from what was published at each date (ALFRED vintages, every OECD edition "
+    "since 1999) is something most backtests skip, and splitting the gap into revisions and timing overturns the usual "
+    "assumption that revisions are the problem.",
+    "**The diagnosis.** Regressing each model's positions on the signals shows what it learned, not just that it lost.",
+    "**The control.** The simulation lab rules out “your code is broken”, in the spirit of the laboratory approach of "
+    "Lectures 17–18.",
+    "**The honesty.** Power analysis, the multiple-testing correction and Diebold–Mariano tests say what the sample can "
+    "and cannot show.",
+    "**A usable positive result.** The signal average holds up when the data arrive a month earlier and earns "
+    "[[rg_avg_km]] in the high-inflation group.",
+])
+h2("Where it is weaker, and what to answer")
+qa([
+    ("Is any of this significant?",
+     "No. The best test-period t-statistic across [[n_var]] variants is [[best_t]], below the corrected bar of [[bon_bar]]; "
+     "the timing effect has t = [[timing_t]]; the signal average t = [[t_avg_test]]. Twelve test years detect a true "
+     "Sharpe of 0.4 only [[pow04]]% of the time (slide 18). We say “the sample is too short to tell”, not “it works”."),
+    ("All the models bet against macro momentum: isn't that one result counted many times?",
+     "Yes, it is one sample seen [[n_trained]] times. And the sign flip itself is not significant (macro coefficient "
+     "[[st_tr_mac]] in 1993–2014, [[st_te_mac]] after 2015). So say it precisely: the models fitted noise that happened to "
+     "point the wrong way. That still supports the lesson: with weak signals, estimated signs are fragile."),
+    ("Isn't your real-time result just a slow data source?",
+     "Partly, and we show it: the OECD editions arrive about a month after national releases, which is why we built the "
+     "decomposition. With first releases one month earlier, 12-month macro momentum is better ([[tm_first_2124]] in "
+     "2021–24), the 3-month version is worse, and the signal average barely moves. So the conclusions about the models "
+     "do not depend on it."),
+    ("Do the algorithms really work, or only with lots of data?",
+     "With enough data. At 75 asset-years the exact algorithms reach [[lab_ex_q75]] of the ideal; at 25 asset-years with "
+     "a weak signal only [[lab_ex_q25weak]]. The honest version is: data quantity and stability, not the algorithm design."),
+    ("Is mirroring your invention?",
+     "No: training on sign-flipped data is a known augmentation idea. Our part is showing when it fails: if an input such "
+     "as the yield level reveals the period, the model learns the drift through that input."),
+    ("Sixty-three variants: isn't that a fishing expedition?",
+     "We count all of them in the multiple-testing correction, chose variants on 2000–2014 only, and say that some "
+     "variants were tried after seeing what failed. The talk follows one story; the rest is in the backup slides."),
+])
 page_break()
 
 # ================================================================== 1 Key terms
@@ -402,15 +504,21 @@ para("The title slide states the two questions in the subtitle: does macro momen
      "investors actually saw, and what do deep learning and RL learn when they trade it?")
 quote("Two questions. Does macro momentum in government bonds survive when you only use the data that were available at "
       "the time? And when deep learning and reinforcement learning are asked to trade it, what do they actually learn?")
-para("The main contribution is the answer to the second question: **the models learned the regime, not the signal.** Say "
-     "this on the first slide so the audience knows where the talk is going.")
-para("The outline slide (dark background) is the road map: Setup; Result 1, the real-time signal; Result 2, deep learning "
-     "and RL; Result 3, why the models fail; Remedy, limits and conclusion; Appendix. The bar at the top of every slide shows "
+para("The talk is framed by one question, asked on slide 3: **what can machine learning learn from 30 years of bond "
+     "data?** The answer, in one line: mostly that bonds went up, and every model learned exactly that.")
+para("The outline slide (dark background) is the road map: Setup; Finding 1, when the data arrive; Finding 2, the models "
+     "learned the period; Finding 3, the algorithms work when the data allow it; Lesson, limits and conclusion; Appendix. The bar at the top of every slide shows "
      "the five sections on the left and one circle per slide on the right, with the current one filled.")
 
 # ================================================================== 3 Question
-h1("3  Does the direction of the economy predict bond returns? (slide 3)")
-para("This slide sets up the economics before any result. If the audience understands the four boxes, they can follow the rest.")
+h1("3  What can machine learning learn from 30 years of bond data? (slide 3)")
+para("This slide asks the question of the talk and introduces the signal the models are given. The top line sets the "
+     "scene: from 1990 to about 2020 bond yields fell, so bonds went up almost every year; after 2021 inflation caused "
+     "the largest bond drawdown in decades. That is a hard test for anything that learns from history.")
+quote("Our question: what can machine learning actually learn from 30 years of bond data? For thirty years bonds went up "
+      "almost every year; then inflation after 2021 caused the largest bond drawdown in decades. The signal we hand the "
+      "models is macro momentum.")
+para("Then the economics: if the audience understands the four boxes, they can follow the rest.")
 h2("3.1  The chain of boxes")
 para("Growth and inflation trending up → central banks tighten, inflation risk rises → bond yields rise → bond prices fall: "
      "**go short bonds**. And the reverse: falling growth and inflation → go long. That trading rule is macro momentum.")
@@ -427,7 +535,7 @@ bullets([
     "**What is known:** macro momentum pays across asset classes (Brooks, AQR, “A Half Century of Macro Momentum”); carry "
     "and trend work in bonds.",
     "**What we add:** we rebuild the signal from the data as first published, not today's revised numbers.",
-    "Then we ask what deep learning and RL learn when they trade it.",
+    "When a model fails, we open it up and ask what it learned instead.",
 ])
 para("Why it matters now: after 2021 inflation drove the largest bond drawdown in decades. A signal that is short bonds when "
      "inflation rises should have helped exactly then, so 2021–24 is the natural stress test.")
@@ -443,32 +551,42 @@ qa([
      "and needs only a Bloomberg export."),
 ])
 
-# ================================================================== 4 Three questions
-h1("4  Three questions, and the short answers (slide 4)")
-para("We give the answers up front so the audience can judge each result slide against them.")
-table(["Question", "Short answer", "Key number"], [
-    ["1. Does macro momentum work with data as published?", "Weakly. One month of publication delay matters; revisions do not",
-     "Sharpe 2021–24: [[tm_rt_2124]] ([[tm_first_2124]] a month earlier)"],
-    ["2. Can deep learning or RL beat a simple average of signals?",
-     "No. The average of macro, carry and trend, which estimates nothing, beats every trained model",
-     "Test Sharpe of the average: [[sr_avg_test]]"],
-    ["3. What did the models actually learn?", "The regime: thirty years of rising bond prices, and a macro signal with the wrong sign",
-     "[[n_neg]] of [[n_models]] models bet against macro momentum"],
-], widths=[4.6, 6.6, 4.4], align="lll",
-    caption="Table 1 on the slide. Sharpe ratio net of 2 bp; test period 2015 onward.")
-para("Takeaway box: **“The limit is the data, not the algorithm: in simulated markets with a stable signal, the same agents learn it.”**")
+# ================================================================== 4 Three findings
+h1("4  Our answer in three findings (slide 4)")
+para("The whole talk on one slide, right after the question. Each result section that follows is one of these findings, "
+     "and the bar at the top of every slide names it.")
+table(["Finding", "Evidence", "Slides"], [
+    ["1. When the data arrive matters more than how they are later revised",
+     "Macro momentum, Sharpe 2021–24: [[tm_rt_2124]] with the data as published, [[tm_first_2124]] with the same data one "
+     "month earlier, [[tm_rev_2124]] with today's revised data at the same delay", "8–10"],
+    ["2. The models learned the period, not the signal",
+     "The simple signal average ([[sr_avg_test]] test Sharpe) beats every trained model; all [[n_trained_neg]] trained "
+     "models bet against macro momentum", "11–14"],
+    ["3. The algorithms work when the data allow it; mirroring fails if an input gives the period away",
+     "In simulated markets the deep Q-network captures [[lab_dqn75]] of the ideal Sharpe; a mirrored network that sees the "
+     "yield level is still long [[long_smir]]% of the time", "15–16"],
+], widths=[5.2, 8.6, 1.6], align="lll",
+    caption="Table 1 on the slide. Sharpe ratio net of 2 bp; test period 2015 onward; simulation with 75 asset-years.")
+para("Box at the bottom: **“Lesson: in short samples, impose economic structure (signs, simple averages) instead of "
+     "estimating it.”**")
+quote("Here is the whole talk in three findings. One: when the data arrive matters more than how they are later revised. "
+      "Two: the models learned the period, not the signal. Three: the algorithms themselves work when the data allow it, "
+      "and the standard fix for the bull-market bias fails if an input tells the model which period it is in.")
 bullets([
-    "**Answer 1** is the timing decomposition on slide 9. [[tm_rt_2124]] is real-time 12-month macro momentum in 2021–24; "
-    "[[tm_first_2124]] is the same signal with first-release data used one month earlier.",
-    "**Answer 2:** [[sr_avg_test]] is the signal average in the test period. The best of all [[n_rl]] RL variants reached "
-    "[[rl_best_test]]; the best network [[sr_mlp_test]].",
-    "**Answer 3** is slide 14: the weights of the [[n_models]] trained models on macro momentum range from [[load_rng]].",
+    "**Finding 1** is the timing decomposition on slide 9.",
+    "**Finding 2:** the best of all [[n_rl]] RL variants reached [[rl_best_test]] in the test period, the best network "
+    "[[sr_mlp_test]]. The chart on slide 14 shows [[n_neg]] models; the remaining trained model, an ensemble of deep "
+    "Q-networks, is negative too. Their weights on macro momentum range from [[load_rng]] on the chart.",
+    "**Finding 3** is slides 15–16; [[lab_dqn75]] is the deep Q-network with 75 asset-years of training data.",
 ])
 h2("4.1  Questions the audience will probably ask")
 qa([
     ("Why is [[sr_avg_test]] good enough to call a winner?",
      "It is not a strong result on its own (t = [[t_avg_test]] over the test period). The point is relative: a rule that "
      "estimates nothing beat every model that learned from data. Slide 18 explains why nothing here can be significant."),
+    ("So you found nothing?",
+     "We found why the learned models fail here, and that the simplest rule, fixed signs and equal weights, beat all of "
+     "them. See “What we are showing” at the start of these notes for the weaker points and the answers."),
 ])
 
 # ================================================================== 5 Data and signals
@@ -514,7 +632,7 @@ table(["Layer", "Models", "Learns"], [
     ["3. Reinforcement learning", "Tabular Q-learning; model-based planner; deep Q-network", "A trading policy, with costs"],
     ["Benchmark", "Simple average of the three signals", "Nothing: signs from economics"],
 ], widths=[3.4, 7.6, 4.6], align="lll", bold_last=True,
-    caption="Table 3 on the slide. All models see the same three real-time signals (deep learning also gets yield-curve inputs) and are refitted every January.")
+    caption="Table 3 on the slide. All inputs are real-time and every model is refitted each January. Most models use the three signals (some add yield-curve factors); the LSTM reads raw real-time sequences instead.")
 bullets([
     "**Why three layers:** they go from simple to complex, and from forecasting a return to choosing a position. If complexity "
     "helps, the deeper layers should do better.",
@@ -538,7 +656,7 @@ qa([
 ])
 
 # ================================================================== 7 Evaluation
-h1("7  How we test: no look-ahead, test period not used for selection (slide 7)")
+h1("7  How we test: no look-ahead (slide 7)")
 para("The timeline: data start 1990; out-of-sample trading from 2000; validation 2000–14; test from 2015; the inflation "
      "shock from 2021; data end October 2026.")
 bullets([
@@ -549,7 +667,7 @@ bullets([
     "**Metrics:** R² against the historical mean; Sharpe ratio net of 2 bp; HAC t-statistics; turnover.",
     "**Selection:** variants are chosen on 2000–2014 only.",
 ])
-para("Takeaway box: **“2015 onward, including the 2021–24 inflation shock, is never used to choose a model.”**")
+para("Takeaway line: **“2015 onward, including the 2021–24 inflation shock, is never used to select the reported model.”**")
 h2("7.1  Questions we asked about this slide")
 asked([
     ("Can we call the test period “untouched”?",
@@ -583,7 +701,7 @@ bullets([
     "**The numbers:** test-period Sharpe ratios: carry [[sr_carry_test]], trend [[sr_trend_test]], macro [[sr_macro_test]], "
     "signal average [[sr_avg_test]].",
 ])
-para("Takeaway box: **“On its own, real-time macro momentum is weak; combined with carry and trend it helps.”**")
+para("Takeaway line: **“On its own, real-time macro momentum is weak; combined with carry and trend it helps.”**")
 h2("8.3  Questions the audience will probably ask")
 qa([
     ("Carry made the most money. Why not just trade carry?",
@@ -618,7 +736,7 @@ bullets([
     "**So our real-time baseline is conservative.** OECD editions appear about a month after national releases, so a real "
     "investor could have been a month faster than our real-time signal.",
 ])
-para("Takeaway box: **“When the data arrive matters more than how they are later revised (gap [[timing_gap]]% a year, "
+para("Takeaway line: **“When the data arrive matters more than how they are later revised (gap [[timing_gap]]% a year, "
      "t = [[timing_t1]]).”**")
 h2("9.2  Two cautions to say out loud")
 bullets([
@@ -651,7 +769,7 @@ qa([
 ])
 
 # ================================================================== 10 Regimes
-h1("10  Trend and the signal average earn their keep when inflation is high (slide 10)")
+h1("10  The signals pay off when inflation is high (slide 10)")
 figure("regimes.png", "Chart on slide 10. Sharpe ratio by real-time inflation regime; country-months, out-of-sample from 2000.", width=11.5)
 h2("10.1  The figure")
 para("Every country-month since 2000 is put in one of two groups: real-time year-over-year CPI at most 3%, or above 3%. "
@@ -664,7 +782,7 @@ bullets([
     "**Signal average:** [[rg_avg_lo]] in low inflation, **[[rg_avg_hi]]** in high inflation, the best of all strategies there.",
     "**Carry** is positive in both ([[rg_carry_lo]] and [[rg_carry_hi]]).",
 ])
-h2("10.2  The two boxes on the right")
+h2("10.2  The table on the right (Table 4)")
 bullets([
     "**[[span_alpha]]% a year:** the test-period alpha of macro momentum over carry and trend, from the spanning regression "
     "(t = [[span_t]]). Macro adds a little beyond the other two signals, but not reliably.",
@@ -672,7 +790,7 @@ bullets([
     "are formed after the fact, so this describes when the average did well; it is not something an investor could have "
     "traded on.",
 ])
-para("Takeaway box: **“The signals pay off in the high-inflation regime, exactly when always-long bonds lose.”**")
+para("Takeaway line: **“The signals pay off in the high-inflation regime, exactly when always-long bonds lose.”**")
 para("Button: **“All strategies by regime”** jumps to the appendix table (Section 20.5).")
 h2("10.3  Questions the audience will probably ask")
 qa([
@@ -694,7 +812,7 @@ table(["Model", "R² test, %", "Sharpe to 2014", "Sharpe test", "Months long"], 
     ["   + mirror, no yield-curve inputs", "–", "[[sr_snoc_pre]]", "[[sr_snoc_test]]", "[[long_snoc]]%"],
     ["Signal average (no estimation)", "–", "–", "[[sr_avg_test]]", "–"],
 ], widths=[5.6, 2.4, 2.6, 2.4, 2.6], bold_last=True,
-    caption="Table 4 on the slide. R² against the historical mean. Networks trade from Dec 2004 (LSTM Dec 2005). Net of 2 bp. "
+    caption="Table 5 on the slide. R² against the historical mean. Networks trade from Dec 2004 (LSTM Dec 2005). Net of 2 bp. "
             "Sources: results/layer2_r2_oos.csv, layer2_strategies.csv, layer2_sharpe_net_positions.csv.")
 h2("11.1  Row by row")
 bullets([
@@ -717,7 +835,7 @@ bullets([
     "**Even the forecasting network rides the drift:** trading the level of its forecast (rather than its deviation from "
     "the average) earns [[lvl_pre]] before 2015 and [[lvl_test]] after.",
 ])
-para("Takeaway box: **“A better forecast did not make a better portfolio; no network beats the signal average.”**")
+para("Takeaway line: **“A better forecast did not make a better portfolio; no network beats the signal average.”**")
 para("Button: **“Do bigger models help?”** jumps to the complexity sweep in the appendix (Section 20.2).")
 h2("11.3  Questions we asked about this slide")
 asked([
@@ -738,9 +856,9 @@ qa([
 
 # ================================================================== 12 Naive RL
 h1("12  Naive RL learned the bond bull market, not the signals (slide 12)")
-h2("12.1  The three numbers")
+h2("12.1  The table at the top (Table 6)")
 bullets([
-    "**[[train_drift]]:** the average risk-scaled monthly bond return in the agents' training data, 1996–2014. Strongly "
+    "**[[train_drift]]:** the average risk-scaled monthly bond return in the agents' training data, Nov 1995–2014. Strongly "
     "positive: being long paid.",
     "**[[n_states_pos]] of [[n_states]]:** market states (combinations of macro, trend and carry buckets) with a positive "
     "average return in training. Whatever the signals said, being long usually paid.",
@@ -756,7 +874,7 @@ bullets([
     "**Simulated data:** training on a fitted market simulator; also compact states, a risk penalty, a rolling 10-year window, "
     "and training at 10 bp costs.",
 ])
-para("Takeaway box: **“The agents learned what the training sample rewarded: being long bonds.”**")
+para("Takeaway line: **“The agents learned what the training sample rewarded: being long bonds.”**")
 h2("12.3  Questions we asked about this slide")
 asked([
     ("Is the long bias a bug in the agents (too little exploration, “over-pruning”)?",
@@ -775,7 +893,7 @@ qa([
 ])
 
 # ================================================================== 13 Mirroring RL
-h1("13  Mirroring removes the long bias, but no agent beats the signal average (slide 13)")
+h1("13  No RL agent beats the signal average (slide 13)")
 figure("rl.png", "Chart on slide 13. Net Sharpe ratios at 2 bp, each agent in its first version and with mirrored training. "
        "All [[n_rl]] variants: test [[rl_test_rng]]; 2021–24 [[rl_2124_rng]].")
 h2("13.1  Reading the chart")
@@ -790,7 +908,7 @@ bullets([
     "**The selected agent:** our rule picks the highest 2000–14 Sharpe. That was the first planner (validation "
     "[[rl_sel_val]]), which rides the drift: test [[rl_plan_test]], 2021–24 [[rl_plan_2124]].",
 ])
-para("Takeaway box: **“Best of [[n_rl]] agents in the test period: [[rl_best_test]], against [[sr_avg_test]] for the "
+para("Takeaway line: **“Best of [[n_rl]] agents in the test period: [[rl_best_test]], against [[sr_avg_test]] for the "
      "signal average.”**")
 h2("13.2  Questions the audience will probably ask")
 qa([
@@ -804,7 +922,7 @@ qa([
 
 # ================================================================== 14 Loadings
 h1("14  What the models learned: bet against macro momentum (slide 14)")
-para("This slide answers question 3. We open up the models and ask what they actually learned.")
+para("This slide closes Finding 2. We open up the models and ask what they actually learned.")
 figure("loadings.png", "Chart on slide 14. Each model's standardised positions regressed on the three signals: weight on macro "
        "momentum (results/ext_position_loadings.csv).", width=12.5)
 h2("14.1  The figure")
@@ -819,7 +937,7 @@ table(["Coefficient (t)", "1993–2014", "2015+"], [
     ["Macro momentum", "[[st_tr_mac]]", "[[st_te_mac]]"],
     ["Carry", "[[st_tr_car]]", "[[st_te_car]]"],
     ["Trend", "[[st_tr_tre]]", "[[st_te_tre]]"],
-], widths=[6.0, 3.5, 3.5], caption="Table 5 on the slide. Next-month return regressed on the three signals (results/ext_stability.csv).")
+], widths=[6.0, 3.5, 3.5], caption="Table 7 on the slide. Next-month return regressed on the three signals (results/ext_stability.csv).")
 bullets([
     "**In training, the only reliable pattern was the drift:** the intercept, t = [[st_tr_int_t]]. Bonds went up.",
     "**Macro momentum had the wrong sign** in training and the right sign after 2015. A model fitted on 1993–2014 learns to "
@@ -828,7 +946,7 @@ bullets([
     "seen [[n_models]] times, not [[n_models]] independent findings. It describes what the models learned, not a proven change "
     "in the world.",
 ])
-para("Takeaway box: **“The signal average cannot make this mistake: it estimates nothing, its signs come from economics.”**")
+para("Takeaway line: **“The signal average cannot make this mistake: it estimates nothing, its signs come from economics.”**")
 h2("14.3  Questions we asked about this slide")
 asked([
     ("Which positions do we regress for the forecasting network: its forecasts or its trades?",
@@ -862,14 +980,14 @@ h2("15.2  What it shows")
 bullets([
     "**With 75 asset-years** (the upper end of our data) the deep Q-network captures **[[lab_dqn75]]** of the ideal Sharpe at "
     "every signal strength, even one as weak as ours. With 25 asset-years it is [[lab_dqn25]] (results/lab_learnability.csv).",
-    "**The exact real-data agents** (ε-greedy Q-learning of appendix Table 7, full-length network training): [[lab_ex_q75]] "
+    "**The exact real-data agents** (ε-greedy Q-learning of appendix Table 12, full-length network training): [[lab_ex_q75]] "
     "of the ideal at 75 asset-years, but only [[lab_ex_q25weak]] at 25 when the signal is weak (results/lab_exact_agents.csv). "
     "So our early refits, and the validation window that chose the RL variant, had too little data for a weak signal.",
     "**The Sharpe-trained network** also learns: with 75 asset-years it reaches at least 80% of the ideal in [[sn04]] simulated "
     "samples at a true Sharpe of 0.4, and [[sn02]] at 0.2. Failures happen when the signal did not work in the slice used for "
     "early stopping (results/lab_sharpe_net.csv).",
 ])
-para("Takeaway box: **“The algorithms work when the relationship is stable: the obstacle on real data is the data.”**")
+para("Takeaway line: **“The algorithms work when the relationship is stable: the obstacle on real data is the data.”**")
 h2("15.3  Questions we asked about this slide")
 asked([
     ("Earlier we concluded the signal was “too weak for RL to learn”. Is that still true?",
@@ -889,7 +1007,7 @@ qa([
 # ================================================================== 16 Leak
 h1("16  Mirroring fails when an input reveals the regime (slide 16)")
 para("Our own methodological contribution: when mirroring works, and when it fails.")
-h2("16.1  The three numbers")
+h2("16.1  The table (Table 8)")
 bullets([
     "**[[drift_q_mir]]:** in the lab, Q-learning's Sharpe with mirroring when the training data contain a drift "
     "([[drift_q_nomir]] without mirroring; ideal [[drift_oracle]]). Mirroring works (results/lab_drift.csv).",
@@ -907,7 +1025,7 @@ bullets([
     "**The yield level** sat on average [[level_z]] standard deviations below its running average over 1993–2014 (computed "
     "from the panel). That is exactly such an input: it carries no information about next month's return, but it reveals the regime.",
 ])
-para("Takeaway box: **“Our contribution: mirroring removes the drift bias, unless an input such as the yield level gives the "
+para("Takeaway line: **“Our contribution: mirroring removes the drift bias, unless an input such as the yield level gives the "
      "regime away.”**")
 h2("16.3  Questions the audience will probably ask")
 qa([
@@ -923,7 +1041,7 @@ qa([
 # ================================================================== 17 Sign prior
 h1("17  A remedy: let the data choose the size, not the sign (slide 17)")
 para("If the mistake is an estimated sign, forbid it.")
-h2("17.1  The three numbers")
+h2("17.1  The table (Table 9)")
 bullets([
     "**[[sr_sign_test]]:** the test Sharpe of the sign-restricted regression ([[sr_ols3_test]] without the restriction; "
     "t = [[t_sign_test]]).",
@@ -939,7 +1057,7 @@ bullets([
     "(Diebold–Mariano t = [[dm_sign]] against the historical mean, still not significant).",
     "**But it works by dropping macro momentum:** the model becomes carry plus trend.",
 ])
-para("Takeaway box: **“With data like these, only a prior on the weight itself keeps macro momentum in the portfolio.”**")
+para("Takeaway line: **“With data like these, only a prior on the weight itself keeps macro momentum in the portfolio.”**")
 h2("17.3  Questions we asked about this slide")
 asked([
     ("Was this tuned after seeing the results?",
@@ -955,8 +1073,8 @@ qa([
 ])
 
 # ================================================================== 18 Power
-h1("18  Why nothing clears the bar: twelve years cannot detect a Sharpe of 0.4 (slide 18)")
-h2("18.1  The three numbers")
+h1("18  Why nothing is significant: 12 years are too few (slide 18)")
+h2("18.1  The power table (Table 10)")
 bullets([
     "**[[pow04]]%:** the power to detect a true Sharpe of 0.4 in our 11.8-year test period at the ordinary one-sided 5% level; "
     "[[pow04_bon]]% after the multiple-testing correction (results/ext_power.csv).",
@@ -968,12 +1086,12 @@ bullets([
 h2("18.2  The cost table")
 table(["Test Sharpe at a trading cost of", "0 bp", "2 bp", "10 bp"], [
     ["Macro momentum (12m)", "[[cost_macro_0]]", "[[cost_macro_2]]", "[[cost_macro_10]]"],
-    ["Macro + carry + trend", "[[cost_avg_0]]", "[[cost_avg_2]]", "[[cost_avg_10]]"],
+    ["Signal average", "[[cost_avg_0]]", "[[cost_avg_2]]", "[[cost_avg_10]]"],
     ["RL (validation-selected)", "[[cost_rl_0]]", "[[cost_rl_2]]", "[[cost_rl_10]]"],
-], widths=[6.6, 2.2, 2.2, 2.2], caption="Table 6 on the slide (results/ext_costs.csv). Power analysis as in Lecture 2.")
+], widths=[6.6, 2.2, 2.2, 2.2], caption="Table 11 on the slide (results/ext_costs.csv).")
 para("Costs barely move the simple signals because they trade slowly (monthly turnover about [[turn_avg]] for the average). "
      "The RL agent trades more ([[turn_rl]]) and loses more to costs.")
-para("Takeaway box: **“‘Not significant’ here means the sample is too short to tell, not that the signals are worthless.”**")
+para("Takeaway line: **“‘Not significant’ here means the sample is too short to tell, not that the signals are worthless.”**")
 h2("18.3  Questions the audience will probably ask")
 qa([
     ("Then why should anyone believe anything in this talk?",
@@ -986,25 +1104,32 @@ qa([
 
 # ================================================================== 19 Conclusion
 h1("19  Conclusion: data before models (slide 19)")
-h2("19.1  The five points")
+para("The conclusion answers the question from slide 3 in one line, repeats the three findings, states the lesson, and "
+     "answers the question everyone will think of.")
+h2("19.1  The answer and the three findings")
+para("Top box: **“What can machine learning learn from 30 years of bond data? Mostly that bonds went up, and every model "
+     "learned exactly that.”**")
 bullets([
-    "In real time, macro momentum is weak; **one month of data delay** matters more than any model.",
-    "The models learned **the regime, not the signal**: all [[n_models]] bet against macro momentum.",
-    "**Mirroring** removes the drift bias, unless an input reveals the regime.",
-    "A **sign prior** repairs the learner, but only by dropping macro momentum.",
-    "In simulated markets the agents learn stable signals: **the limit is the data**.",
+    "When the data arrive matters more than how they are later revised.",
+    "The models learned the period, not the signal.",
+    "The algorithms work when the data allow it; mirroring fails if an input gives the period away.",
 ], style="List Number")
-h2("19.2  Limitations and next step")
+para("Lesson box: **“In short samples, impose economic structure (signs, simple averages) instead of estimating it.”** "
+     "Slide 17 is that lesson in practice: fixing the sign repairs the regression; fixing the weights too (the signal "
+     "average) does better still.")
+h2("19.2  “So did we find nothing?” and limitations")
 bullets([
+    "**So did we find nothing?** We found why the learned models fail here, and that the simplest rule, fixed signs and "
+    "equal weights, beat all of them (test Sharpe [[sr_avg_test]], not significant over 12 years).",
     "**Synthetic bond returns, not futures.** Validated against official yields ([[fc_rng]] for the US and UK), but not traded prices.",
     "**One inflation episode in the test period.** 2021–24 carries much of every result after 2015.",
     "**Nothing survives the multiple-testing correction.**",
     "**Next step:** more countries traded against each other (long the bonds with the strongest signal, short the weakest). "
     "Such a design has no common drift to learn, so the main failure we found cannot happen.",
 ])
-quote("Measured in real time, macro momentum is a weak signal, and the difference from the usual revised-data backtest is one "
-      "month of publication delay, not revisions. Deep learning and RL did not beat a simple average, and we can say why: they "
-      "learned what their training data contained.")
+quote("Back to our question: what can machine learning learn from 30 years of bond data? Mostly that bonds went up, and "
+      "every model we trained learned exactly that. The lesson for anyone using machine learning in finance: in short "
+      "samples, impose economic structure instead of estimating it.")
 h2("19.3  Questions the audience will probably ask")
 qa([
     ("What would you do differently with more time?",
@@ -1022,7 +1147,7 @@ para("The talk ends on the conclusion slide, followed by a plain slide with only
 h2("20.1  Questions? (plain slide)")
 para("No headline or footer. It sits at the start of the appendix so the backup slides follow it directly.")
 h2("20.2  Bigger models do not help: complexity sweep (from slide 11)")
-figure("fig3_complexity_sweep.png", "Chart on the backup slide. Random nonlinear features of the eight signals, test period 2015+, "
+figure("complexity.png", "Chart on the backup slide. Regressions on random nonlinear features of the eight signals (R² on a log scale), test period 2015+, "
        "in the spirit of Lecture 13 (Hastie, Montanari, Rosset and Tibshirani 2022). Inputs winsorised at ±3; ridge penalty "
        "chosen on a time-ordered validation split.")
 bullets([
@@ -1043,7 +1168,7 @@ table(["", "Definition"], [
     ["Mirror", "Adds a sign-flipped copy of history so the pre-2015 drift cannot be learned"],
     ["Selection", "Highest 2000–2014 Sharpe among [[n_rl]] variants; 2015+ not used"],
 ], widths=[2.8, 12.8], align="ll",
-    caption="Table 7 on the backup slide. The position is part of the state and trading is costly, so actions change future states: a sequential problem, not a bandit.")
+    caption="Table 12 on the backup slide. The position is part of the state and trading is costly, so actions change future states: a sequential problem, not a bandit.")
 para("All agents are refitted every January on data up to the previous month. They learn offline from a fixed history, not by "
      "interacting with a live market. If asked whether exploration speed matters: we ran the mirrored Q-learner with the "
      "exploration-decay rate multiplied by 0.2 and by 50: validation Sharpe [[expl_lo]] and [[expl_hi]]. RL results are "
@@ -1058,7 +1183,7 @@ table(["Check", "Series compared", "Correlation"], [
     ["UK returns, 1993–2026", "Synthetic 10y zero vs month-end par-yield return (BoE)", "[[fc_uk]]"],
     ["Germany returns", "Synthetic 10y zero vs monthly-average yield return (OECD)", "[[fc_de]]"],
 ], widths=[4.4, 8.6, 2.6], align="llr",
-    caption="Table 8 on the backup slide. Vintage check: June 2013 to March 2024 ([[vint_months]] months). Germany has only "
+    caption="Table 13 on the backup slide. Vintage check: June 2013 to March 2024 ([[vint_months]] months). Germany has only "
             "monthly-average yields, which blur returns; the UK gives [[fc_uk_avg]] with averages. Futures comparison: module "
             "ready, needs a Bloomberg export.")
 bullets([
@@ -1075,7 +1200,7 @@ table(["Strategy", "Infl. ≤ 3%", "Infl. > 3%", "Cutting", "Hiking", "k-means h
                    ("Macro + carry + trend", "avg"), ("Feedforward network", "mlp"), ("LSTM", "lstm"),
                    ("RL (validation-selected)", "rl")]
 ], widths=[4.6, 2.0, 2.0, 2.0, 2.0, 3.0],
-    caption="Table 9 on the backup slide (results/ext_regimes.csv). Pooled over country-months. Inflation regime: each country's "
+    caption="Table 14 on the backup slide (results/ext_regimes.csv). Pooled over country-months. Inflation regime: each country's "
             "real-time year-over-year CPI above or below 3%. Policy regime: 12-month change in the 3-month rate. k-means groups "
             "are formed after the fact.")
 bullets([

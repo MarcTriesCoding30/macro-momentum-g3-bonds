@@ -211,6 +211,9 @@ def build():
     N["n_other_neg"] = str(int((others["macro"] < 0).sum()))
     N["n_models"] = str(len(trained))
     N["n_neg"] = str(int((trained["macro"] < 0).sum()))
+    allt = lo.drop(index=["Signal average"])   # every trained model in the results file
+    N["n_trained"] = str(len(allt))
+    N["n_trained_neg"] = str(int((allt["macro"] < 0).sum()))
     N["load_rng"] = rng(trained["macro"].max(), trained["macro"].min())
     N["load_avg"] = f2(lo.loc["Signal average", "macro"])
     N["load_mlp"] = f2(lo.loc["MLP signals", "macro"])
