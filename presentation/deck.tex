@@ -117,12 +117,13 @@
     \vbox to \wtheadht{\insertsubsectionnavigation{.5\paperwidth}\vfil}%
   \end{beamercolorbox}}
 
-\newcommand{\teamnames}{[Team names]}
+\newcommand{\teamnames}{Sharif Gauri, Harrison Zafrani, Marc Bastian,\\Carlos Manuel Garriga Moralejo and Amine Oueslati}
+\newcommand{\teamshort}{Gauri, Zafrani, Bastian, Garriga Moralejo and Oueslati}
 \setbeamertemplate{footline}{%
   \leavevmode%
   \begin{beamercolorbox}[wd=\paperwidth, ht=2.2ex, dp=0.9ex]{footline}%
     \usebeamerfont{footline}%
-    \hfill What can machine learning learn from bond data? -- \teamnames\hfill%
+    \hfill What can machine learning learn from bond data? -- \teamshort\hfill%
     \llap{\insertframenumber/\inserttotalframenumber\hspace*{1em}}%
   \end{beamercolorbox}}
 
@@ -170,6 +171,10 @@
   \begin{minipage}[c]{0.60\linewidth}\raggedright\footnotesize #2\end{minipage}\hfill
   \begin{minipage}[c]{0.28\linewidth}\raggedright{\color{#5}\Large\textbf{#3}\par}\vspace{2pt}%
     {\scriptsize\color{ink2}#4\par}\end{minipage}\par}
+% \headline{n}{sentence}: one numbered headline (findings slide, no numbers)
+\newcommand{\headline}[2]{\noindent
+  \begin{minipage}[c]{0.07\linewidth}\gonenum{#1}\end{minipage}%
+  \begin{minipage}[c]{0.93\linewidth}\raggedright\small #2\end{minipage}\par}
 \newcommand{\goneline}{\par\vspace{0.8ex}{\color{boxedge}\rule{\linewidth}{0.4pt}}\par\vspace{0.8ex}}
 \newcommand{\mstep}[2]{{\usebeamercolor[fg]{structure}\textbf{#1}}\ #2\par\vspace{0.3ex}}% one step of the mirroring example
 \newcommand{\hlc}[1]{{\color{titleblue}\textbf{#1}}}% highlighted table cell
@@ -205,7 +210,7 @@
   \begin{tabular}{@{}m{5mm}@{\hspace{1em}}m{0.25\textwidth}m{0.58\textwidth}@{}}
     \outrow{1}{sec1}{Question and data}{Signals, backtest design and publication lags}
     \outrow{2}{sec2}{Machine learning}{Trained models against a fixed benchmark}
-    \outrow{3}{sec3}{Diagnosis}{Training data, learned positions, control experiment}
+    \outrow{3}{sec3}{Diagnosis}{Control experiment, training data, learned positions}
     \outrow{4}{sec4}{Remedies}{Mirroring and sign restrictions}
     \outrow{5}{sec5}{Conclusion}{Main findings and implications}
     & \hyperlink{backup}{\color{lightblue}\small Appendix} & {\color{white}\footnotesize Statistical power, model size, weights by model, RL set-up, data checks, regimes, countries}\\
@@ -244,24 +249,19 @@
 \end{frame}
 
 \begin{frame}{Our answer in three findings}\relax
-  \lead{The talk builds towards three findings, stated here first. The parts that follow give the evidence: data (finding 1), machine learning (2), diagnosis and remedies (3).}
-  \vspace{1ex}
-  \gonefind{1}{\textbf{Data.} Standard backtests look better mainly because their numbers are one month fresher, not because they are corrected.}{0.17 vs 0.57}{Sharpe 2021--24, macro momentum: our data vs one month sooner}{titleblue}
-  \goneline
-  \gonefind{2}{\textbf{Machine learning.} No trained model beats the fixed signal average. The models learned to be long and to bet against macro momentum, two patterns that paid only in the training years.}{0.38 vs 0.30}{test Sharpe: signal average vs best of 18 RL variants (chosen with hindsight)}{titleblue}
-  \goneline
-  \gonefind{3}{\textbf{Diagnosis and remedies.} In a simulated market the agents find a planted rule, so the code works. Mirroring removes the long bias but not the wrong direction on macro momentum. A linear model with both fixes (no long bias, direction from economics) earns 0.27, still below the signal average.}{0.27 vs 0.38}{test Sharpe: both fixes vs signal average}{titleblue}
+  \vspace{6ex}
+  \headline{1}{\textbf{Data:} standard backtests look better mainly because their data are one month fresher.}
+  \par\vspace{2.2ex}{\color{boxedge}\rule{\linewidth}{0.4pt}}\par\vspace{2.2ex}
+  \headline{2}{\textbf{Machine learning:} no trained model beats a simple fixed rule; the models learned patterns that paid only in the training years.}
+  \par\vspace{2.2ex}{\color{boxedge}\rule{\linewidth}{0.4pt}}\par\vspace{2.2ex}
+  \headline{3}{\textbf{Remedies:} fixing the models' mistakes helps, but not enough to beat the fixed rule.}
+  \vskip 0pt plus 3fill
   \takeaway{Machine learning mainly learned that bonds rose in the training years, a pattern that did not last.}
   \note{Before the details, our three findings, so you know where each slide fits. One, data: standard
-  backtests make macro momentum look better mainly because their numbers are one month fresher, not
-  because they are corrected; in 2021 to 24 the Sharpe ratio goes from 0.17 with our data to 0.57 with
-  the same numbers one month sooner. Two, machine learning: no trained model beats the fixed signal
-  average, 0.38 in the test period against 0.30 for the best of 18 RL variants; the models learned to be
-  long and to bet against macro momentum, and both patterns paid only in the training years. Three,
-  diagnosis and remedies: in a simulated market with a known rule the agents recover 77 to 86 percent
-  of the best possible Sharpe ratio, so the code works and the losses come from the data; mirroring and
-  sign restrictions each correct one pattern, but neither beats the signal average. First, the signals
-  and the fixed rule.}
+  backtests look better mainly because their data are one month fresher. Two, machine learning: no
+  trained model beats a simple fixed rule; the models learned patterns that paid only in the training
+  years. Three, remedies: fixing the models' mistakes helps, but not enough to beat the fixed rule.
+  The numbers come at the end. First, the signals and the fixed rule.}
 \end{frame}
 
 \subsection{Set-up}
@@ -542,9 +542,56 @@
 
 % ================================================================ 4 Diagnosis
 \section[Diagnosis]{Diagnosis}
+\subsection{Control experiment}
+\begin{frame}[label=sec3]{Control experiment: can the agents find a rule we planted?}\relax
+  \lead{Why do the models lose? First we rule out the code: badly coded agents would also fail when a clear rule exists. So we plant a rule in a simulated market and check whether they find it.}
+  \vspace{0.4ex}
+  {\centering
+  \begin{tikzpicture}[box/.style={fill=boxgrey, draw=boxedge, rounded corners=1.5pt, align=left,
+      font=\scriptsize, text width=3.35cm, minimum height=2.05cm, inner sep=3pt},
+      arr/.style={-{Stealth[length=4pt]}, titleblue, line width=0.8pt}]
+    \node[box] (a) {{\usebeamercolor[fg]{structure}\textbf{1. We plant a rule}}\\a higher signal means a higher return next month; the rule never changes};
+    \node[box, right=0.4cm of a] (b) {{\usebeamercolor[fg]{structure}\textbf{2. Benchmark}}\\a trader who knows the rule (position $=$ signal, capped at $-1$ and $+1$); their Sharpe ratio counts as 100\%};
+    \node[box, right=0.4cm of b] (c) {{\usebeamercolor[fg]{structure}\textbf{3. The agents learn}}\\from 1 or 3 simulated bonds with 25 years of data each, without being told the rule; we measure what \% of the benchmark they reach};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+  \end{tikzpicture}\par}
+  \vspace{1.2ex}
+  {\footnotesize
+  \begin{wtab}{Xrr}
+    \toprule
+     & \multicolumn{2}{c}{Share of the benchmark Sharpe ratio reached} \\
+    \cmidrule(l){2-3}
+    Agent, trained on & 3 bonds $\times$ 25 years & 1 bond $\times$ 25 years \\
+    \midrule
+    Deep Q-network & 77--86\% & 60--75\% \\
+    Q-learning (as used on real data) & 71--87\% & 27--71\% \\
+    \bottomrule
+  \end{wtab}\par}
+  \tabcap{6}{We ran a weak, a medium and a strong rule (the trader who knows it earns a Sharpe of 0.2, 0.4 or 0.8). Each cell: lowest and highest result across the three; each result is an average over 4 simulated histories, measured on simulated years not used for training. Approach following Dou, Goldstein and Ji.\footnote[frame]{W. Dou, I. Goldstein and Y. Ji, ``AI-Powered Trading, Algorithmic Collusion, and Price Efficiency''; ``Financial Market Fragility in the Era of AI Planning,'' working papers.}}
+  \takeaway{When a stable rule exists, the agents find it, so the code works. The losses on real data come from the data, not the code.}
+  \note{Why did the models lose? The first suspect is our code. If the code were wrong, the agents would also fail in a market where
+  we know the right answer. To check, we use a simulation-lab approach, in three
+  steps. Step one: we build a simulated bond market where we write the rule ourselves: next month's
+  return equals b times the signal plus random noise, and the rule never changes. We set b, about 0.06,
+  0.12 or 0.24, so that a trader who knows the rule earns a Sharpe ratio of 0.2, 0.4 or 0.8. Step two:
+  that trader holds the signal as the position, capped at minus 1 and plus 1, the same rule as our
+  real signals. Its Sharpe ratio is the ideal. Step three: we give our agents data from
+  this market without telling them the rule: either one simulated bond or three, each with 25 years of
+  data, roughly like our three countries. The table shows how much of the benchmark Sharpe they reach.
+  With three bonds the deep Q-network gets
+  77 to 86 percent, across weak, medium and strong signals. The Q-learning we use on real data gets 71
+  to 87 percent. With only one bond the deep Q-network still gets 60 to 75 percent, but Q-learning
+  ranges from 27 percent for the weak rule to 71 percent for the strong one. So the code works when a stable rule
+  exists. On real data the obstacle is the data: bonds rose for decades, and the signal's direction
+  seems to have changed, though that change is not statistically significant. For anyone who asks
+  about the set-up: the signal follows z of t equals 0.95 times z of t minus 1 plus noise, the agents
+  see only this one signal, and we test on a separate 300 simulated years. So the code is not the
+  problem. So the losses come from the data, and next we look at what the training data rewarded.}
+\end{frame}
+
 \subsection{Training data}
-\begin{frame}[label=sec3]{What the training data rewarded, 1993--2014}\relax
-  \lead{Why do the models lose? A model can only learn what its training data reward. So we first look at what the market paid in 1993--2014, the years the models trained on.}
+\begin{frame}{What the training data rewarded, 1993--2014}\relax
+  \lead{The code works, so the losses come from the data. A model can only learn what its training data reward, so we look at what the market paid in 1993--2014, the years the models trained on.}
   {\centering\small$\text{next month's return} = a + b_{1}\,\text{macro momentum} + b_{2}\,\text{carry} + b_{3}\,\text{trend}$\par}
   \vspace{0.8ex}
   {\footnotesize\renewcommand{\arraystretch}{1.05}
@@ -558,7 +605,7 @@
     $b_3$: trend & 0.02 (0.3) & 0.01 (0.1) \\
     \bottomrule
   \end{wtab}\par}
-  \tabcap{6}{No model involved; three countries pooled. Returns in units of each bond's monthly volatility (not \%); signals standardised (0 = normal level, +1 = one standard deviation towards ``buy''). Positive $b$ = following that signal paid. A $t$-statistic above about 2 is significant.}
+  \tabcap{7}{No model involved; three countries pooled. Returns in units of each bond's monthly volatility (not \%); signals standardised (0 = normal level, +1 = one standard deviation towards ``buy''). Positive $b$ = following that signal paid. A $t$-statistic above about 2 is significant.}
   \vspace{1ex}
   \begin{columns}[T,onlytextwidth]
   \begin{column}{0.485\textwidth}
@@ -569,8 +616,7 @@
   \end{column}
   \end{columns}
   \takeaway{A model trained on 1993--2014 would learn two patterns, be long and bet against macro momentum, and both reversed afterwards.}
-  \note{Why did the models lose? We check three suspects in turn: the data they learned from, what
-  they actually learned, and our code. First the data. This table involves no model at all. We regress
+  \note{The code works, so we look at the data the models learned from. This table involves no model at all. We regress
   next month's bond return on the three signals; it is simply what the market did. A positive
   coefficient means that following the signal paid. The left column is 1993 to 2014, the years the
   models trained on. The first row is the average return: bonds went up almost every year, with a
@@ -600,11 +646,11 @@
     Trend & about zero (+0.02) & $-$0.15 to +0.18 & about zero (+0.01) & no clear direction \\
     \bottomrule
   \end{wtab}\par}
-  \tabcap{7}{Weight: coefficient from regressing each model's standardised monthly positions on the three signals; positions from 2000 (networks from Dec 2004). What paid: the coefficients of Table 6. The signal average has +0.44, +0.50, +0.51 by construction.}
+  \tabcap{8}{Weight: coefficient from regressing each model's standardised monthly positions on the three signals; positions from 2000 (networks from Dec 2004). What paid: the coefficients of Table 7. The signal average has +0.44, +0.50, +0.51 by construction.}
   \vspace{0.8ex}
   \begin{itemize}\setlength{\itemsep}{0.4ex}
     \item \textbf{Pattern 1, being long:} the RL agents and the Sharpe-ratio network, as first trained, were long most of the time (60--98\% of months from 2000), because in the training years bonds rose in most months whatever the signals said.
-    \item \textbf{Pattern 2, the direction of each signal:} all 9 models follow carry and go against macro momentum, which is exactly what paid in 1993--2014 (Table 6). After 2014 carry still paid, but macro momentum flipped, so the models were on the wrong side of it.
+    \item \textbf{Pattern 2, the direction of each signal:} all 9 models follow carry and go against macro momentum, which is exactly what paid in 1993--2014 (Table 7). After 2014 carry still paid, but macro momentum flipped, so the models were on the wrong side of it.
   \end{itemize}
   {\hfill\hyperlink{loadings}{\beamergotobutton{Weights by model}}\par}
   \takeaway{The models copied what paid in the training years: be long, follow carry, go against macro momentum. When macro momentum flipped after 2014, they were on the wrong side.}
@@ -623,55 +669,7 @@
   position. The network trained on the Sharpe ratio, from the results slide, was long 99 percent of
   the time. The signal average cannot make this mistake, because it estimates nothing: its directions
   come from economics before we look at any data. Caveat: all models share one sample, so this is one
-  finding seen nine times. One suspect remains: an error in our code. The next slide tests that.}
-\end{frame}
-
-\subsection{Control experiment}
-\begin{frame}{Control experiment: can the agents find a rule we planted?}\relax
-  \lead{If the agents were badly coded, they would also fail when a clear rule exists. So we build a simulated market with a rule we choose, and check whether they find it.}
-  \vspace{1.2ex}
-  {\centering
-  \begin{tikzpicture}[box/.style={fill=boxgrey, draw=boxedge, rounded corners=1.5pt, align=left,
-      font=\scriptsize, text width=3.35cm, minimum height=2.05cm, inner sep=3pt},
-      arr/.style={-{Stealth[length=4pt]}, titleblue, line width=0.8pt}]
-    \node[box] (a) {{\usebeamercolor[fg]{structure}\textbf{1. We plant a rule}}\\a higher signal means a higher return next month; the rule never changes};
-    \node[box, right=0.4cm of a] (b) {{\usebeamercolor[fg]{structure}\textbf{2. Benchmark}}\\a trader who knows the rule (position $=$ signal, capped at $-1$ and $+1$); their Sharpe ratio counts as 100\%};
-    \node[box, right=0.4cm of b] (c) {{\usebeamercolor[fg]{structure}\textbf{3. The agents learn}}\\from 1 or 3 simulated bonds with 25 years of data each, without being told the rule; we measure what \% of the benchmark they reach};
-    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
-  \end{tikzpicture}\par}
-  \vspace{2ex}
-  {\footnotesize
-  \begin{wtab}{Xrr}
-    \toprule
-     & \multicolumn{2}{c}{Share of the benchmark Sharpe ratio reached} \\
-    \cmidrule(l){2-3}
-    Agent, trained on & 3 bonds $\times$ 25 years & 1 bond $\times$ 25 years \\
-    \midrule
-    Deep Q-network & 77--86\% & 60--75\% \\
-    Q-learning (as used on real data) & 71--87\% & 27--71\% \\
-    \bottomrule
-  \end{wtab}\par}
-  \tabcap{8}{We ran a weak, a medium and a strong rule (the trader who knows it earns a Sharpe of 0.2, 0.4 or 0.8). Each cell: lowest and highest result across the three; each result is an average over 4 simulated histories, measured on simulated years not used for training. Approach following Dou, Goldstein and Ji.\footnote[frame]{W. Dou, I. Goldstein and Y. Ji, ``AI-Powered Trading, Algorithmic Collusion, and Price Efficiency''; ``Financial Market Fragility in the Era of AI Planning,'' working papers.}}
-  \takeaway{When a stable rule exists, the agents find it, so the code works. The losses on real data come from the data, not the code.}
-  \note{The models copied what paid in their training years. But there is a second possible
-  explanation: a coding error. If the code were wrong, the agents would also fail in a market where
-  we know the right answer. To check, we use a simulation-lab approach, in three
-  steps. Step one: we build a simulated bond market where we write the rule ourselves: next month's
-  return equals b times the signal plus random noise, and the rule never changes. We set b, about 0.06,
-  0.12 or 0.24, so that a trader who knows the rule earns a Sharpe ratio of 0.2, 0.4 or 0.8. Step two:
-  that trader holds the signal as the position, capped at minus 1 and plus 1, the same rule as our
-  real signals. Its Sharpe ratio is the ideal. Step three: we give our agents data from
-  this market without telling them the rule: either one simulated bond or three, each with 25 years of
-  data, roughly like our three countries. The table shows how much of the benchmark Sharpe they reach.
-  With three bonds the deep Q-network gets
-  77 to 86 percent, across weak, medium and strong signals. The Q-learning we use on real data gets 71
-  to 87 percent. With only one bond the deep Q-network still gets 60 to 75 percent, but Q-learning
-  ranges from 27 percent for the weak rule to 71 percent for the strong one. So the code works when a stable rule
-  exists. On real data the obstacle is the data: bonds rose for decades, and the signal's direction
-  seems to have changed, though that change is not statistically significant. For anyone who asks
-  about the set-up: the signal follows z of t equals 0.95 times z of t minus 1 plus noise, the agents
-  see only this one signal, and we test on a separate 300 simulated years. So the code is not the
-  problem: the models learned what the training years rewarded. Part 4 tests two remedies.}
+  finding seen nine times. Part 4 tries two remedies.}
 \end{frame}
 
 % ================================================================ 5 Remedies
