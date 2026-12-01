@@ -684,12 +684,12 @@
     \cmidrule(l){5-7}
     Illustrative months & Signal & \hlc{\gtwor{Yield}{level}} & \gtwor{Bond}{return} & \gtwor{Always}{long} & \gtwor{Follow the}{signal} & \gtwor{Long if yield}{level $<$ 0} \\
     \midrule
-    Month A (actual) & +1 & \hlc{$-$1.3} & +3\% & +3\% & +3\% & +3\% \\
-    Month B (actual) & $-$1 & \hlc{$-$1.3} & +1\% & +1\% & $-$1\% & +1\% \\
+    Month A & +1 & \hlc{$-$1.3} & +3\% & +3\% & +3\% & +3\% \\
+    Month B & $-$1 & \hlc{$-$1.3} & +1\% & +1\% & $-$1\% & +1\% \\
     \rowcolor{boxgrey}Mirrored month A & $-$1 & \hlc{+1.3} & $-$3\% & $-$3\% & +3\% & +3\% \\
     \rowcolor{boxgrey}Mirrored month B & +1 & \hlc{+1.3} & $-$1\% & $-$1\% & $-$1\% & +1\% \\
     \midrule
-    \multicolumn{4}{l}{Average, actual months (A, B)} & \textbf{+2\%} & +1\% & \textbf{+2\%} \\
+    \multicolumn{4}{l}{Average, months A and B} & \textbf{+2\%} & +1\% & \textbf{+2\%} \\
     \multicolumn{4}{l}{Average, all four months} & 0\% & +1\% & \textbf{+2\%} \\
     \bottomrule
   \end{wtab}\par}
@@ -697,7 +697,7 @@
   \vspace{0.6ex}
   {\footnotesize
   \begin{enumerate}\setlength{\itemsep}{0.3ex}
-    \item \textbf{Actual months only:} always long earns +2\%, the best. The model learns ``always be long''.
+    \item \textbf{Months A and B only:} always long earns +2\%, the best. The model learns ``always be long''.
     \item \textbf{Add the mirrored copy:} always long drops to 0\%, and the signal earns +1\%. The model should learn ``follow the signal''.
     \item \textbf{But the yield level gives the copy away:} ``long if yield level $<$ 0'' still earns +2\%, more than the signal. The yield level (the yield's z-score vs.\ its own past) was below 0 in 98--100\% of months in 1993--2014, so this rule means ``always long''.
   \end{enumerate}\par}
