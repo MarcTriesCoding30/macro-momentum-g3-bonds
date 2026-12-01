@@ -429,7 +429,7 @@
     \item \textbf{Carry} was long (carry above its usual level) in 68\% of months in 2000--14, so it gained from rising prices.
     \item \textbf{Signal average:} all three signals lost in the same year only once since 2000, so their losses partly offset. Worst drop from a previous high: 10\%, against 14\% for carry.
   \end{itemize}
-  \takeaway{Carry earned most; macro momentum alone lost money until 2011 and recovered only part of it, mostly in 2022; the signal average had the smallest drops.}
+  \takeaway{Carry earned most, helped by being long in 68\% of 2000--14 months while bonds rose. Simply being long was the winning strategy of those years, and it is the pattern the trained models learn (Part 3).}
   \note{With the data settled, here are the returns of version (a). Each line adds up one strategy's
   monthly returns since 2000. The red line is macro momentum on its own. It is not always long: it
   goes short whenever growth and inflation rose faster than usual over the past year, and in 2000 to
@@ -453,7 +453,7 @@
 \section[Machine learning]{Machine learning}
 \subsection{Models}
 \begin{frame}[label=sec2]{Models, inputs and trading rule}\relax
-  \lead{Why machine learning? The signal average gives each signal a fixed weight of one third and a direction set by economics. Learned models choose the weights, and how to combine the signals, from the data; reinforcement learning also accounts for trading costs.}
+  \lead{{\usebeamercolor[fg]{structure}\textbf{Why machine learning?}}\ The signal average gives each signal a fixed weight of one third and a direction set by economics. Learned models choose the weights, and how to combine the signals, from the data; reinforcement learning also accounts for trading costs.}
   \did{each January a model learns its rule (its weights) from all data up to then. At the end of each of the next 12 months it applies that rule to the month's new data and sets a position. It is scored like the signal average.}
   {\scriptsize\renewcommand{\arraystretch}{1.2}
   \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X}
@@ -470,7 +470,7 @@
     Reinforcement learning: Q-learning, planner, deep Q-network & one of five positions from $-1$ to $+1$ & the three signals, current position\\
     \bottomrule
   \end{tabularx}\par}
-  \tabcap{4}{$^{*}$3-month macro momentum; the changes in growth and in inflation, separately; yield level (10-year yield against its own past); yield slope (10-year minus 3-month rate). The networks also get a country marker. Fixed rule: long when the forecast is above the model's own past average, short when below; the position changes only when the gain beats the trading cost. Deep Q-network as in Mnih et al.\footnote[frame]{V. Mnih et al., ``Human-level control through deep reinforcement learning,'' \textit{Nature} 518 (2015).}}
+  \tabcap{4}{$^{*}$3-month macro momentum; change in growth; change in inflation; yield level (z-score vs.\ own past); yield slope (10-year minus 3-month). Fixed rule: long if the forecast is above its past average, else short; trade only when the gain beats the cost. Deep Q-network: Mnih et al.\footnote[frame]{V. Mnih et al., ``Human-level control through deep reinforcement learning,'' \textit{Nature} 518 (2015).}}
   \vfill{\hfill\hyperlink{rlsetup}{\beamergotobutton{The RL problem in detail}}\par}\vspace{0.5ex}
   \note{So far the signal average, which estimates nothing, earns 0.38 in the test period. But it fixes
   every weight and direction in advance. Models that learn from the data could weight the signals
@@ -495,7 +495,7 @@
 \subsection{Results}
 \begin{frame}[t,label=results]{Test-period results: no model beats the signal average}\relax
   \lead{With models and benchmark defined, we compare them on the same test years, 2015--2026.}
-  {\footnotesize\renewcommand{\arraystretch}{1.05}
+  {\footnotesize\renewcommand{\arraystretch}{1.0}
   \begin{wtab}{Xr}
     \toprule
     Strategy & Sharpe ratio, test period \\
@@ -514,13 +514,13 @@
     \bottomrule
   \end{wtab}\par}
   \tabcap{5}{After 2~bp trading costs; each model refit every January on the data up to then.}
-  \vspace{0.8ex}
+  \vspace{0.3ex}
   \begin{itemize}\setlength{\itemsep}{0.4ex}
-    \item The RL agent we would have picked on 2000--2014 data earned 0.17; the best of 18 (0.30) is known only after the test.
     \item The feedforward network's forecasts were only 0.39\% more accurate than always forecasting the historical average ($R^2$), and trading them earned 0.05: forecasts that are slightly closer on average can still be on the wrong side in the months that matter.
     \item The network trained on the Sharpe ratio was long in 99\% of test months, whatever the signals said: in its training years, simply holding bonds gave the best Sharpe ratio.
   \end{itemize}
   {\hfill\hyperlink{complexity}{\beamergotobutton{Do bigger models help?}}\par}
+  \takeaway{No learned model beats the fixed rule; the RL agent an investor could have picked earns 0.17 against 0.38.}
   \note{Here is the test, January 2015 to September 2026. These years were never used to pick a model.
   The numbers are Sharpe ratios after trading costs. At the top is our benchmark, the signal average:
   the three signals with equal weights, each direction fixed by economics. It learns nothing from the
