@@ -865,7 +865,7 @@
 
 \subsection{Power}
 \begin{frame}[label=power]{Statistical power of the test}\relax
-  \lead{None of the key comparisons is statistically significant. This slide reports how much a 12-year test period can detect.}
+  \lead{None of our key differences, such as the timing gain or the models against the signal average, is statistically significant. Is there nothing to find, or are 12 test years too few to tell?}
   \did{power of a one-sided 5\% test for a strategy with a true Sharpe ratio of 0.4 (close to the signal average) over 12 years, for a single test and after a Bonferroni correction for the 63 variants tried.}
   {\footnotesize\renewcommand{\arraystretch}{1.1}
   \begin{wtab}{Xrr}
@@ -944,22 +944,27 @@
 \end{frame}
 
 \begin{frame}[t,label=rlsetup]{Reinforcement-learning set-up}\relax
-  \vspace{1.5ex}
-  \centering\footnotesize\renewcommand{\arraystretch}{1.3}
+  \lead{{\usebeamercolor[fg]{structure}\textbf{Why RL fits:}}\ the agent's current position is part of what it sees, and trading costs money, so each action changes what comes next. That makes trading a sequential problem, not a one-shot forecast.}
+  {\footnotesize\renewcommand{\arraystretch}{1.25}
   \begin{wtab}{>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X}
     \toprule
+    \multicolumn{2}{l}{\usebeamercolor[fg]{structure}\textbf{The problem}}\\
     What it sees & Macro momentum and carry each low, middle or high; trend up or down (18 market situations); plus its current position\\
     What it does & Picks a position: fully short, half short, flat, half long or fully long (10\% annual risk)\\
     What it earns & Next month's profit minus 2~bp per unit traded\\
     \midrule
+    \multicolumn{2}{l}{\usebeamercolor[fg]{structure}\textbf{The three agents}}\\
     Q-learning & Learns the value of each action by trial and error, exploring less over time\\
     Planner & Estimates how market situations follow each other and what each pays, then plans the best policy\\
     Deep Q-network & A neural network estimates the value of each action directly from the signals\\
+    \midrule
+    \multicolumn{2}{l}{\usebeamercolor[fg]{structure}\textbf{Training choices}}\\
+    Refitting & Every January, offline, on the fixed history up to then; no live trading\\
     Mirroring & Also trains on a sign-flipped copy of history, so that the upward drift alone earns nothing\\
     Selection & Of 18 variants, keep the one with the best 2000--2014 Sharpe; 2015 onward plays no part in this choice\\
     \bottomrule
-  \end{wtab}\par
-  \tabcap{13}{The current position is part of what the agent sees, and trading costs money, so each action changes what comes next. That makes it a sequential problem, which is why RL fits.}
+  \end{wtab}\par}
+  \tabcap{13}{18 market situations = 3 macro momentum levels $\times$ 3 carry levels $\times$ 2 trend directions.}
   \vfill\hfill\hyperlink{sec2}{\beamerreturnbutton{Back}}
   \note{Use if asked how the RL problem is set up. Each month the agent sees the market situation,
   macro momentum and carry each sorted into low, middle or high and trend up or down, which gives 18
@@ -972,8 +977,8 @@
 
 \subsection{Data}
 \begin{frame}[t,label=validation]{Data validation against independent sources}\relax
-  \vspace{1.5ex}
-  \centering\footnotesize\renewcommand{\arraystretch}{1.3}
+  \lead{Two checks: did we read the real-time macro data correctly, and are the bond returns we compute from yield curves right?}
+  {\footnotesize\renewcommand{\arraystretch}{1.3}
   \begin{wtab}{>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}Xr}
     \toprule
     What we check & Compared with & Correlation\\
@@ -982,8 +987,15 @@
     US and UK bond returns & Returns from the official month-end 10-year yield & 0.98, 0.99\\
     Germany bond returns & Returns from the official \emph{monthly-average} yield & 0.68\\
     \bottomrule
-  \end{wtab}\par
-  \tabcap{14}{Correlation 1 = the two series move in perfect step. Germany is lower only because monthly averages blur returns: the UK also gives 0.68 with averages. A check against futures prices is coded but needs a Bloomberg export.}
+  \end{wtab}\par}
+  \tabcap{14}{Correlation 1 = the two series move in perfect step. A check against futures prices is coded but needs a Bloomberg export.}
+  \vspace{1ex}
+  \begin{itemize}\setlength{\itemsep}{0.6ex}
+    \item \textbf{Macro data:} the 0.99--1.00 match shows we read the OECD files correctly. It cannot show they were as fresh as possible: both copies share the one-month lag from slide 7.
+    \item \textbf{Bond returns:} we compute returns from zero-coupon yield curves, not traded futures. They track returns from official yields at 0.98--0.99.
+    \item \textbf{Germany's 0.68} is lower only because the official German yield is a monthly average, which blurs returns: the UK also gives 0.68 with averages.
+  \end{itemize}
+  \takeaway{Our inputs and returns match independent sources; the one known gap is the one-month lag, which slide 8 measures.}
   \vfill\hfill\hyperlink{datasig}{\beamerreturnbutton{Back}}
   \note{Use if asked whether the data are right. Our growth and inflation inputs for Germany and the UK
   match ALFRED's separately stored copies of the same OECD files at 0.99 to 1.00. This confirms we read
