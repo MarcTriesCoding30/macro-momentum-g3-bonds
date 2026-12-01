@@ -8,7 +8,7 @@
 % Compile:  pdflatex deck.tex (three times: navigation, page totals)   or   tectonic deck.tex
 % Charts:   python presentation/make_figs.py   (writes figs/*.pdf from the results CSVs)
 % Speaker notes are in \note{...}; to show them next to the slides, uncomment the pgfpages line.
-\documentclass[9pt,xcolor=table,t]{beamer}% t: every slide starts right under its title
+\documentclass[9pt,xcolor=table,t,aspectratio=169]{beamer}% t: every slide starts right under its title
 %\usepackage{pgfpages}\setbeameroption{show notes on second screen=right}
 \usetheme{default}
 \useoutertheme{split}
@@ -229,7 +229,7 @@
 \section[Question and data]{Question and data}
 \subsection{Question}
 \begin{frame}[label=sec1]{Research question: thirty years of falling yields, then a shock}\relax
-  {\centering\includegraphics[width=\linewidth]{yields.pdf}\par}
+  {\centering\includegraphics[width=\linewidth,height=3.5cm,keepaspectratio]{yields.pdf}\par}
   \figcap{1}{Average 10-year government bond yield of the US, Germany and the UK, monthly, 1990--2026. Shaded: 2021--24. The labels give the Sharpe ratio (return per unit of risk) of simply holding the bonds.}
   \vspace{1ex}
   \begin{itemize}\setlength{\itemsep}{0.6ex}
@@ -397,7 +397,7 @@
     \bottomrule
   \end{wtab}\par}
   \tabcap{3}{The strategy: 12-month macro momentum alone (position = signal), US, Germany and UK weighted equally; after 2~bp trading costs. (a) uses the OECD database; (b) today's corrected values; (c) the numbers as first published, one month sooner. Only the German and UK data differ. Tradable: an investor could have had these numbers on the day. (c) uses next month's OECD edition as a stand-in for the national releases.}
-  \vspace{1.2ex}
+  \vspace{0.6ex}
   \begin{itemize}\setlength{\itemsep}{0.8ex}
     \item \textbf{Revisions:} statistics offices correct numbers months after first publishing them. Using today's corrected values does not help: 0.17 to 0.09.
     \item \textbf{Timing:} using the numbers one month sooner, as the national offices published them, lifts the Sharpe ratio from 0.17 to 0.57.
@@ -425,7 +425,7 @@
 \subsection{Returns}
 \begin{frame}[label=datastart]{Cumulative net returns of the signals, 2000--2026}\relax
   \lead{With the data settled on version (a), we run the three signals and the signal average from 2000.}
-  {\centering\includegraphics[width=0.96\linewidth,height=3.2cm,keepaspectratio]{cumulative.pdf}\par}
+  {\centering\includegraphics[width=0.96\linewidth,height=3.05cm,keepaspectratio]{cumulative.pdf}\par}
   \figcap{3}{Cumulative net return in \%, from January 2000. US, Germany and UK weighted equally; each strategy scaled to 10\% annual risk; after 2~bp trading costs.}
   \vspace{0.5ex}
   \begin{itemize}\setlength{\itemsep}{0.3ex}
@@ -606,13 +606,13 @@
     \bottomrule
   \end{wtab}\par}
   \tabcap{7}{No model involved; three countries pooled. Returns in units of each bond's monthly volatility (not \%); signals standardised (0 = normal level, +1 = one standard deviation towards ``buy''). Positive $b$ = following that signal paid. A $t$-statistic above about 2 is significant.}
-  \vspace{1ex}
+  \vspace{0.5ex}
   \begin{columns}[T,onlytextwidth]
   \begin{column}{0.485\textwidth}
-    \keyboxh{1.75cm}{Being long}{\textbf{1993--2014:} paid; bonds rose almost every year (0.16, $t$ = 2.8).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid ($-$0.02).}
+    \keyboxh{1.35cm}{Being long}{\textbf{1993--2014:} paid; bonds rose almost every year (0.16, $t$ = 2.8).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid ($-$0.02).}
   \end{column}
   \begin{column}{0.485\textwidth}
-    \keyboxh{1.75cm}{Betting against macro momentum}{\textbf{1993--2014:} paid slightly ($-$0.05, not significant).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid; following the signal earned (+0.10).}
+    \keyboxh{1.35cm}{Betting against macro momentum}{\textbf{1993--2014:} paid slightly ($-$0.05, not significant).\par\vspace{0.3ex}\textbf{From 2015:} no longer paid; following the signal earned (+0.10).}
   \end{column}
   \end{columns}
   \takeaway{A model trained on 1993--2014 would learn two patterns, be long and bet against macro momentum, and both reversed afterwards.}
@@ -677,7 +677,7 @@
 \subsection{Mirroring}
 \begin{frame}[t,label=sec4]{Mirroring: removing the reward for being long, and the catch}\relax
   \lead{The models learned to be long. Mirroring retrains them on real history plus a copy in which every number is multiplied by $-1$, so simply being long earns nothing.}
-  {\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+  {\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
   \begin{wtab}{Xrrrrrr}
     \toprule
      & & & & \multicolumn{3}{c}{What each rule earns} \\
@@ -719,7 +719,7 @@
 
 \begin{frame}{In the lab, mirroring works, unless an input reveals the copy}\relax
   \lead{Before real data, we test both sides in the simulation lab, where we know what the model should learn.}
-  {\centering\includegraphics[width=0.88\linewidth]{mirror_lab.pdf}\par}
+  {\centering\includegraphics[width=0.88\linewidth,height=3.6cm,keepaspectratio]{mirror_lab.pdf}\par}
   \figcap{4}{Simulated market where bonds rise in training and fall in testing. Fake input: sits far below zero, like the yield level.}
   \vspace{1ex}
   \begin{itemize}\setlength{\itemsep}{0.6ex}
@@ -905,7 +905,7 @@
 \subsection{Models}
 \begin{frame}[label=complexity]{Model size: larger models do not help}\relax
   \did{we turned our eight inputs into many random mixes (``features'') and ran a regression on them: a stand-in for a neural network whose size we control.\footnote[frame]{T. Hastie, A. Montanari, S. Rosset and R. Tibshirani, ``Surprises in High-Dimensional Ridgeless Least Squares Interpolation,'' \textit{Annals of Statistics} 50(2) (2022).}}
-  {\centering\includegraphics[width=\linewidth]{complexity.pdf}\par}
+  {\centering\includegraphics[width=\linewidth,height=3.5cm,keepaspectratio]{complexity.pdf}\par}
   \figcap{5}{Sharpe ratio in the test period (2015 onward), after costs. Ridge = a penalty that shrinks large coefficients.}
   \vspace{0.5ex}
   \begin{itemize}\setlength{\itemsep}{0.3ex}
@@ -927,7 +927,7 @@
 
 \begin{frame}[label=loadings]{Weight on macro momentum, by model}\relax
   \did{we regress each model's monthly position on the three signals; the bar is the weight on macro momentum (negative = the model cuts its position when macro momentum says buy).}
-  {\centering\includegraphics[width=\linewidth]{loadings.pdf}\par}
+  {\centering\includegraphics[width=\linewidth,height=3.6cm,keepaspectratio]{loadings.pdf}\par}
   \figcap{6}{Positions from 2000 (networks from Dec 2004). Mirrored: also trained on a sign-flipped copy of history. Sharpe-ratio network: without yield-curve inputs. Not shown: deep Q-network ensemble, $-$0.28.}
   \vspace{0.5ex}
   \begin{itemize}\setlength{\itemsep}{0.3ex}
@@ -996,7 +996,7 @@
 \subsection{Regimes}
 \begin{frame}[label=regimes]{Sharpe ratio by inflation level}\relax
   \did{we split the months by inflation as published at the time, above or below 3\%, and computed each strategy's Sharpe ratio in each group.}
-  {\centering\includegraphics[width=0.92\linewidth]{regimes.pdf}\par}
+  {\centering\includegraphics[width=0.92\linewidth,height=3.3cm,keepaspectratio]{regimes.pdf}\par}
   \figcap{7}{Inflation = the latest known 12-month rise in consumer prices in that country. Every country-month from 2000 counts once (US, Germany, UK); positions use only data available at the time; after 2~bp trading costs. Always long = just hold the bonds.}
   \vspace{1ex}
   \begin{itemize}
