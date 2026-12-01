@@ -272,16 +272,12 @@
     \toprule
     Signal & Says ``buy bonds'' when \ldots & Economic reason\\
     \midrule
-    Macro momentum\footnote[frame]{J. Brooks, ``A Half Century of Macro Momentum,'' AQR Capital Management white paper.} & growth (industrial production) and inflation fell over the past year & central banks ease, yields fall\\
-    Carry\footnote[frame]{R. Koijen, T. Moskowitz, L. Pedersen and E. Vrugt, ``Carry,'' \textit{Journal of Financial Economics} 127(2) (2018).} & the bond earns more than cash if rates stay where they are & holding it earns income\\
+    Macro momentum\footnote[frame]{J. Brooks, ``A Half Century of Macro Momentum,'' AQR Capital Management white paper.}\newline{\scriptsize\color{ink2}economy, not bond prices} & growth (industrial production) and inflation fell over the past year & central banks ease, yields fall\\
+    Carry\footnote[frame]{R. Koijen, T. Moskowitz, L. Pedersen and E. Vrugt, ``Carry,'' \textit{Journal of Financial Economics} 127(2) (2018).} & the bond's yield beats the cash rate by more than usual & you earn that gap just by holding it, if rates do not move\\
     Trend\footnote[frame]{T. Moskowitz, Y. Ooi and L. Pedersen, ``Time Series Momentum,'' \textit{Journal of Financial Economics} 104(2) (2012).} & the bond rose over the past 12 months & price moves tend to continue\\
     \bottomrule
   \end{tabular}\par}
   \tabcap{1}{Inflation = consumer prices. Each signal is measured against its own past average, using past data only: ``buy'' means above its usual level, ``sell'' below. Position = the signal's value, capped at $-1$ (fully short) and $+1$ (fully long).}
-  \vspace{1ex}
-  \begin{itemize}\setlength{\itemsep}{0.6ex}
-    \item Macro momentum is about growth and inflation, not bond prices: when both rose over the past year, it says ``sell bonds''.
-  \end{itemize}
   \vspace{0.3ex}{\hfill\hyperlink{validation}{\beamergotobutton{How we checked the data}}\par}
   \vfill
   \keybox{Benchmark: the signal average}{the three signals added with equal weights; each signal's direction comes from its economic reason in Table 1. Nothing is estimated from the data; all models are evaluated against it.}\vspace{0.2ex}
@@ -341,19 +337,19 @@
 \end{frame}
 
 \subsection{Data timing}
-\begin{frame}{Publication lag: what was known on 30 September 2022}\relax
-  \lead{Using only past information also means using only numbers already published. Standard backtests use today's data, which differ from ours in two ways; the first is timing: growth and inflation are published with a delay.}
+\begin{frame}{Publication lag: what was known on September 30, 2022}\relax
+  \lead{Using only past information also means using only numbers already published. Standard backtests use today's data, which differ from ours in two ways; the first is \textbf{timing}: growth and inflation are published with a delay.}
   \begin{enumerate}\setlength{\itemsep}{0.5ex}
     \item The German statistics office publishes July industrial production in September: collecting the data takes time.
     \item August inflation is quicker to collect, so it is also published in September.
     \item The OECD copies both numbers into its database one month later, in October.
-    \item On 30 September, the German website already has July and August; the OECD database does not yet.
+    \item On September 30, the German website already has July and August; the OECD database does not yet.
   \end{enumerate}
   \vspace{0.4ex}
   {\footnotesize\renewcommand{\arraystretch}{1.1}
   \begin{wtab}{Xrr}
     \toprule
-    On 30 September 2022, newest month in \dots & Industrial production & Inflation \\
+    On September 30, 2022, newest month in \dots & Industrial production & Inflation \\
     \midrule
     US data (ALFRED archive) & August & August \\
     German statistics office website & July & August \\
@@ -366,12 +362,12 @@
   \takeaway{Our German and UK data are one month older than what an investor could read on the national websites.}
   \note{Using only past information also means using only numbers that had already been published.
   Standard backtests ignore this and download today's data. It starts with how the numbers are released. Growth and
-  inflation come out with a delay, so the newest number is never the current month. Take Germany on 30
-  September 2022. Germany measures its industrial production for July. Collecting the data takes time,
+  inflation come out with a delay, so the newest number is never the current month. Take Germany on
+  September 30, 2022. Germany measures its industrial production for July. Collecting the data takes time,
   so the German statistics office publishes the July number in September. Germany also measures its
   inflation for August. Inflation is quicker to collect, so the August number also comes out in
-  September. The OECD copies both numbers into its own database one month later, in October. So on 30
-  September the German website has July industrial production and August inflation, but the OECD
+  September. The OECD copies both numbers into its own database one month later, in October. So on
+  September 30 the German website has July industrial production and August inflation, but the OECD
   database does not have them yet: its newest numbers are June and July. We have to use the OECD
   database, because nobody archives the German and UK offices' own releases, while every monthly OECD
   edition since 1999 is stored. That makes our German and UK data one month older than what an investor
@@ -382,7 +378,7 @@
 \end{frame}
 
 \begin{frame}{Why standard backtests look better: timing, not revisions}\relax
-  \lead{The second difference is revisions: statistics offices correct numbers after publishing them. To see which difference matters, we start from our data (a) and change one thing at a time.}
+  \lead{The second difference is \textbf{revisions}: statistics offices correct numbers after publishing them. To see which difference matters, we start from our data (a) and change one thing at a time.}
   {\footnotesize\renewcommand{\arraystretch}{1.2}
   \begin{wtab}{Xlcrr}
     \toprule
@@ -399,14 +395,14 @@
   \tabcap{3}{12-month macro momentum, three countries equally weighted, after 2~bp costs. Only German and UK data differ. (c): next month's OECD edition stands in for the national releases.}
   \vspace{0.6ex}
   \begin{itemize}\setlength{\itemsep}{0.8ex}
-    \item \textbf{Revisions:} statistics offices correct numbers months after first publishing them. Using today's corrected values does not help: 0.17 to 0.09.
+    \item \textbf{Revisions:} statistics offices correct numbers months after first publishing them. Using today's corrected values does not improve the result: 0.17 to 0.09, a difference too small to be significant ($t = -0.6$).
     \item \textbf{Timing:} using the numbers one month sooner, as the national offices published them, lifts the Sharpe ratio from 0.17 to 0.57.
     \item The timing gain, 3.9\% a year in 2021--24, is not statistically significant ($t = 1.2$; only four years).
   \end{itemize}
   \takeaway{Standard backtests look better mainly because their numbers are one month fresher, not because they are corrected. All further results use (a).}
   \note{Now we can compare four versions of the same strategy, 12-month macro momentum in all three
   countries. Only the German and UK data differ; the US data are the same in all four. Version (a) is
-  our real-time data from the OECD database, as on the last slide: on 30 September 2022 it has June
+  our real-time data from the OECD database, as on the last slide: on September 30, 2022 it has June
   production and July inflation, exactly as first published. You could really have traded it. Its
   Sharpe ratio in 2021 to 24 is 0.17. Version (d), at the bottom, is the standard backtest most people
   run: download today's data and assume the usual publication delay. That gives July and August, with
