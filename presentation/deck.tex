@@ -180,10 +180,13 @@
 \newcommand{\hlc}[1]{{\color{titleblue}\textbf{#1}}}% highlighted table cell
 \newcommand{\gtwor}[2]{\begin{tabular}[t]{@{}r@{}}#1\\#2\end{tabular}}% two-line header, right-aligned
 \newcommand{\gtwo}[2]{\begin{tabular}[t]{@{}l@{}}#1\\#2\end{tabular}}% two-line table cell
-% outline rows: \outrow{n}{label}{section}{question}
-\newcommand{\outnum}[1]{\tikz[baseline=(n.base)]\node[circle,draw=lightblue,line width=0.6pt,text=lightblue,
-  font=\scriptsize\bfseries,inner sep=0pt,minimum size=4.6mm](n){#1};}
-\newcommand{\outrow}[4]{\outnum{#1} & \hyperlink{#2}{\color{lightblue}\small #3} & {\color{white}\footnotesize #4}\\[2.6ex]}
+% outline roadmap, one chevron per part: \roadstep{n}{label}{section}{question}{topics}
+\newcommand{\roadstep}[5]{%
+  \pgfmathsetmacro{\rx}{(#1-1)*3.0}\pgfmathsetmacro{\rnotch}{#1>1 ? 0.28 : 0}%
+  \fill[titleblue] (\rx,0) -- ++(2.65,0) -- ++(0.28,0.45) -- ++(-0.28,0.45) -- ++(-2.65,0) -- ++(\rnotch,-0.45) -- cycle;
+  \node[anchor=west,font=\footnotesize\bfseries] at (\rx+\rnotch+0.12,0.45) {\hyperlink{#2}{\color{white}#1\enspace#3}};
+  \node[anchor=north west,inner sep=0pt,text width=2.6cm,align=left,font=\footnotesize\bfseries,text=white] at (\rx+0.05,-0.3) {#4};
+  \node[anchor=north west,inner sep=0pt,text width=2.6cm,align=left,font=\scriptsize,text=shaded] at (\rx+0.05,-1.2) {#5};}
 % no hyphenation on slides: ragged-right lines read more easily than split words
 \hyphenpenalty=10000\exhyphenpenalty=10000
 \begin{document}
@@ -205,17 +208,19 @@
 \setbeamercolor{frametitle}{fg=lightblue}
 \setbeamercolor{normal text}{fg=white}
 \begin{frame}{Outline}\relax
+  \vspace{12ex}
+  {\centering
+  \begin{tikzpicture}
+    \roadstep{1}{sec1}{Question and data}{What could investors know, and when?}{Signals, backtest design, publication lags}
+    \roadstep{2}{sec2}{Machine learning}{Do learned models beat a fixed rule?}{Neural networks and RL agents against the signal average}
+    \roadstep{3}{sec3}{Diagnosis}{Why do the models lose?}{Control experiment, training data, learned positions}
+    \roadstep{4}{sec4}{Remedies}{Can we fix them?}{Mirroring and sign restrictions}
+    \roadstep{5}{sec5}{Conclusion}{What should you take away?}{Main findings and implications}
+  \end{tikzpicture}\par}
+  \vfill
+  {\hyperlink{backup}{\color{lightblue}\small Appendix}\quad{\color{white}\footnotesize Statistical power, model size, weights by model, RL set-up, data checks, regimes, countries}\par}
   \vspace{4ex}
-  {\renewcommand{\arraystretch}{1}%
-  \begin{tabular}{@{}m{5mm}@{\hspace{1em}}m{0.25\textwidth}m{0.58\textwidth}@{}}
-    \outrow{1}{sec1}{Question and data}{Signals, backtest design and publication lags}
-    \outrow{2}{sec2}{Machine learning}{Trained models against a fixed benchmark}
-    \outrow{3}{sec3}{Diagnosis}{Control experiment, training data, learned positions}
-    \outrow{4}{sec4}{Remedies}{Mirroring and sign restrictions}
-    \outrow{5}{sec5}{Conclusion}{Main findings and implications}
-    & \hyperlink{backup}{\color{lightblue}\small Appendix} & {\color{white}\footnotesize Statistical power, model size, weights by model, RL set-up, data checks, regimes, countries}\\
-  \end{tabular}}
-  \note{The talk has five parts. Question and data: what we ask, the three
+  \note{The talk follows five questions, one per part. Question and data: what we ask, the three
   signals and the benchmark, how we test, and which numbers investors really had on
   each date and what that does to macro momentum. Machine learning: whether models that learn from
   the data beat a fixed rule; they do not. Diagnosis: why they lose, checking the data, the models and
