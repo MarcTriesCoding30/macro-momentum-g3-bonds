@@ -642,11 +642,12 @@
     Trend & about zero (+0.02) & $-$0.15 to +0.18 & about zero (+0.01) & no clear direction \\
     \bottomrule
   \end{wtab}\par}
-  \tabcap{8}{Weight: coefficient from regressing each model's standardised monthly positions on the three signals; positions from 2000 (networks from Dec 2004). What paid: the coefficients of Table 7. The signal average has +0.44, +0.50, +0.51 by construction.}
+  \tabcap{8}{Weight: how much a model's position moves with each signal (negative = trades against it). What paid: Table 7. Signal average's weights, for comparison: +0.44, +0.50, +0.51.}
   \vspace{0.8ex}
   \begin{itemize}\setlength{\itemsep}{0.4ex}
     \item \textbf{Pattern 1, being long:} the RL agents and the Sharpe-ratio network, as first trained, were long most of the time (60--98\% of months from 2000), because in the training years bonds rose in most months whatever the signals said.
     \item \textbf{Pattern 2, the direction of each signal:} all 9 models follow carry and go against macro momentum, which is exactly what paid in 1993--2014 (Table 7). After 2014 carry still paid, but macro momentum flipped, so the models were on the wrong side of it.
+    \item \textbf{Macro momentum has the largest weight in 5 of 9 models.} The two that bet hardest against it lost most in the test: the deep Q-network ($-$0.44; Sharpe $-$0.23) and the mirrored Sharpe-ratio network ($-$0.68; $-$0.35).
   \end{itemize}
   {\hfill\hyperlink{loadings}{\beamergotobutton{Weights by model}}\par}
   \takeaway{The models copied what paid in the training years: be long, follow carry, go against macro momentum. When macro momentum flipped after 2014, they were on the wrong side.}
@@ -658,7 +659,10 @@
   training, following it paid; all nine have a positive weight, and that direction still held in the
   test, so they got carry right. Trend: there was nothing to learn in either period, and the models
   went different ways. So the models are not trading randomly: each copied the direction that paid in
-  training, and only macro momentum's direction flipped afterwards. The weights per model are in the
+  training, and only macro momentum's direction flipped afterwards. It also matters how hard they bet:
+  macro momentum has the largest weight in five of the nine models, and the two that bet hardest
+  against it, the deep Q-network at minus 0.44 and the mirrored Sharpe-ratio network at minus 0.68,
+  had the worst test Sharpe ratios, minus 0.23 and minus 0.35. The weights per model are in the
   appendix. The models without mirroring also learned to be long: in the agents'
   training data, 14 of 18 market states paid on average, so being long paid whatever the signals said,
   and the first versions of Q-learning and the planner moved like 0.44 to 0.64 of an always-long bond
@@ -715,13 +719,13 @@
 \end{frame}
 
 \begin{frame}{In the lab, mirroring works, unless an input reveals the copy}\relax
-  \lead{Before real data, we test both sides in the simulation lab, where we know what the model should learn.}
-  {\centering\includegraphics[width=0.88\linewidth,height=3.6cm,keepaspectratio]{mirror_lab.pdf}\par}
-  \figcap{4}{Simulated market where bonds rise in training and fall in testing. Fake input: sits far below zero, like the yield level.}
+  \lead{Before real data, we test mirroring in a simulated market built as a trap: bonds rise in training and fall in testing, so ``always long'' is exactly the wrong lesson.}
+  {\centering\includegraphics[width=0.88\linewidth,height=3.2cm,keepaspectratio]{mirror_lab.pdf}\par}
+  \figcap{4}{Simulated data. Ideal: the Sharpe ratio of a trader who knows the planted rule. Months long: share of months with a long position; 50\% = no bias.}
   \vspace{1ex}
   \begin{itemize}\setlength{\itemsep}{0.6ex}
-    \item Mirroring recovers almost the whole ideal Sharpe ratio (0.26 against 0.27).
-    \item Add one input that reveals the copy, and the model is long in 89\% of months again.
+    \item \textbf{Left, does mirroring remove the long bias?} Without it, Q-learning learns ``always long'' and loses ($-$0.16). With it, Q-learning earns 0.26, almost the ideal 0.27.
+    \item \textbf{Right, what if one input gives the copy away?} One fake, information-free input that, like the yield level, is below zero in actual history and above zero in the copy is enough: the mirrored deep Q-network goes long in 89\% of months, not 46\%.
   \end{itemize}
   \takeaway{The method works when nothing gives the copy away.}
   \note{First the lab, a simulated market where bonds drift up in training and down in testing, so
